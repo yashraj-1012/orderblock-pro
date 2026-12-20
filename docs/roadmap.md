@@ -48,7 +48,7 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 ## Phase 5 — Product finish, security, and release
 - [ ] Authentication and private access controls before any hosted exposure
 - [ ] Persistent database for preferences, watchlists, alerts, and journal
-- [x] Automated tests and CI gates (npm ci, npm audit, tests and production build)\n- [x] Upgrade vulnerable Vite/Vitest dependency tree; latest audit reported zero vulnerabilities\n- [x] Loopback-only API bind by default and ignore local environment secrets\n- [ ] Add error monitoring and shared rate-limit/cache storage
+- [x] Automated tests and CI gates (npm ci, npm audit, tests and production build)\n- [x] Upgrade vulnerable Vite/Vitest dependency tree; latest audit reported zero vulnerabilities\n- [x] Loopback-only frontend/API bind by default and ignore local environment secrets\n- [x] Export/import validated browser-local watchlist, alert and journal backups\n- [ ] Add error monitoring and shared rate-limit/cache storage
 - [ ] Responsive UI polish, accessibility, and onboarding
 - [ ] Hosted preview deployment only after explicit approval and security review
 
