@@ -1,4 +1,4 @@
-import { buildUpstoxRequest, normalizeUpstoxPayload } from "./upstox-provider.mjs";
+import { buildUpstoxRequest, normalizeUpstoxPayload, buildUpstoxLtpRequest, normalizeUpstoxLtpPayload } from "./upstox-provider.mjs";
 import { resolveNseInstrumentKey, searchNseInstruments } from "./instruments.mjs";
 
 const ALLOWED_INTERVALS = new Set(["1m","5m","15m","30m","1h","1d","1w"]);
@@ -101,6 +101,45 @@ function normalizeRows(payload) {
 
 export async function searchMarketInstruments(query, fetchImpl = fetch) {
   return searchNseInstruments(query, fetchImpl);
+}
+
+export async function getMarketLtp(params, env = process.env, fetchImpl = fetch) {
+  const provider = String(env.MARKET_DATA_PROVIDER || "custom").toLowerCase();
+  if (provider !== "upstox") {
+    const error = new Error("Live LTP quotes are currently supported through the Upstox provider.");
+    error.statusCode = 503;
+    throw error;
+  }
+  const rawSymbols = Array.isArray(params.symbols) ? params.symbols : String(params.symbols ?? "").split(",");
+  const symbols = rawSymbols.map(value => String(value).trim().toUpperCase()).filter(Boolean);
+  if (symbols.length < 1 || symbols.length > 25) throw new Error("Enter between 1 and 25 NSE symbols for LTP quotes.");
+  if (symbols.some(symbol => !/^[A-Z0-9._-]{1,30}$/.test(symbol))) throw new Error("One or more NSE symbols are invalid.");
+  if (new Set(symbols).size !== symbols.length) throw new Error("Duplicate symbols are not allowed in an LTP request.");
+  const instruments = await Promise.all(symbols.map(async symbol => ({
+    symbol,
+    instrumentKey: await resolveNseInstrumentKey(symbol, fetchImpl),
+  })));
+  const { url, headers } = buildUpstoxLtpRequest(instruments.map(item => item.instrumentKey), env);
+  const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(12_000) });
+  if (!response.ok) {
+    const error = new Error("Upstox LTP API returned HTTP " + response.status + ".");
+    error.statusCode = response.status === 429 ? 429 : 502;
+    throw error;
+  }
+  const payload = await response.json();
+  const retrievedAt = new Date().toISOString();
+  const quotes = normalizeUpstoxLtpPayload(payload, instruments, retrievedAt);
+  const returnedSymbols = new Set(quotes.map(item => item.symbol));
+  return {
+    quotes,
+    missingSymbols: symbols.filter(symbol => !returnedSymbols.has(symbol)),
+    metadata: {
+      provider: "Upstox",
+      retrievedAt,
+      dataStatus: "provider-reported-ltp-unverified",
+      note: "Last-traded prices returned by Upstox. Exchange delay and account entitlements are not independently verified; this is not a streaming feed."
+    }
+  };
 }
 
 export async function getMarketCandles(params, env = process.env, fetchImpl = fetch) {
