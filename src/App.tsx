@@ -39,6 +39,7 @@ export default function App(){
   setImportResult(null);
   setImportGaps([]);
   setImportCandles([]);
+  setChartDatasets([]);setChartSymbol('');
   setDateRange(null);
   setImportWarnings([]);
   try {
@@ -61,7 +62,7 @@ export default function App(){
  };
  const handleScannerUpload = async (files: FileList | null) => {
   if (!files?.length) return;
-  setScannerError('');
+  setScannerError('');setChartDatasets([]);setChartSymbol('');
   try {
    const inputs = await Promise.all(Array.from(files).map(async file => {
     const parsed = parseCandlesCsv(await file.text());
