@@ -1,4 +1,5 @@
 import { buildUpstoxRequest, normalizeUpstoxPayload } from "./upstox-provider.mjs";
+import { resolveNseInstrumentKey, searchNseInstruments } from "./instruments.mjs";
 const ALLOWED_INTERVALS = new Set(["1m","5m","15m","30m","1h","1d","1w"]);
 const cache = new Map();
 const requests = new Map();
@@ -40,6 +41,10 @@ function normalizeRows(payload) {
     previous = candle.timestamp;
     return candle;
   });
+}
+
+export async function searchMarketInstruments(query, fetchImpl = fetch) {
+  return searchNseInstruments(query, fetchImpl);
 }
 
 export async function getMarketCandles(params, env = process.env, fetchImpl = fetch) {
