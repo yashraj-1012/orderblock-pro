@@ -118,7 +118,7 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
   }
 
   return <div className="chart-visual-wrap">
-    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <span className="legend-structure"/> BOS / CHoCH <span className="legend-buy-liquidity"/> Buy-side liquidity <span className="legend-sell-liquidity"/> Sell-side liquidity <small>Zones extend from detection candle to latest candle</small></div>
+    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <span className="legend-structure"/> BOS / CHoCH <span className="legend-buy-liquidity"/> Buy-side liquidity <span className="legend-sell-liquidity"/> Sell-side liquidity <small>Opacity and dotted borders indicate later zone lifecycle</small></div>
     <div className="chart-host" ref={hostRef}>
       <div className="zone-overlay" aria-hidden="true">
         {zones.map(zone => <div key={zone.id} className={`zone-rectangle ${zone.side} ${zone.state}`} style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }} />)}
