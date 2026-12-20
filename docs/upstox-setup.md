@@ -28,7 +28,22 @@ Explicit `UPSTOX_INSTRUMENT_MAP` entries take precedence over automatic resoluti
 
 Upstox's API usage policy restricts API market data to your own private use and prohibits redistribution/display to other users. Keep this project private-use only unless you obtain a suitable exchange-authorized data arrangement. Confirm current terms and your account's access before use.
 
-Instrument lookup uses the public Upstox NSE BOD instrument master and does not require an API token. Historical candle retrieval still requires a configured Upstox token. The adapter reports data status as `unverified`; it does not claim that historical candles are live. The API must run server-side. Do not expose the unauthenticated MVP Node API publicly.
+Instrument lookup uses the public Upstox NSE BOD instrument master and does not require an API token. Historical candle retrieval still requires a configured Upstox token. The adapter labels results `historical-unverified` and includes the interval, requested date range, candle count, first/last candle timestamps and retrieval timestamp. The UI displays the latest returned candle in IST and explicitly labels it historical, not a live quote.
+
+## Historical range limits and health diagnostics
+
+The server validates real calendar dates and enforces Upstox V3 historical range limits before making a provider request:
+
+- 1m, 5m and 15m: up to one month per request.
+- 30m and 1h: up to one quarter per request.
+- 1d: up to ten years per request.
+- 1w: no fixed maximum range in the current V3 documentation.
+
+The app currently asks for one date range per symbol and does not automatically split larger requests into multiple provider calls. Narrow the selected range when the server rejects it.
+
+`GET /api/health` reports server-side provider configuration and credential type without returning secrets. It intentionally reports upstream connectivity as `not-checked`: a configured token is not proof that it is valid. A successful candle request is the actual connectivity check.
+
+The API's cache and rate limiter are in-memory and per process. They are suitable only for a private single-instance MVP; add authentication and shared storage before any hosted/public exposure. The API must run server-side. Do not expose the unauthenticated MVP Node API publicly.
 
 ## Official references
 
