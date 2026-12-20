@@ -25,7 +25,7 @@ describe("secure market API", () => {
     }, fetchMock);
     expect(seenHeaders["X-Api-Key"]).toBe("server-secret");
     expect(result.candles).toHaveLength(8);
-    expect(result.metadata.dataStatus).toBe("unverified");
+    expect(result.metadata.dataStatus).toBe("historical-unverified");
   });
   it("rejects missing provider configuration and malformed provider candles", async () => {
     await expect(getMarketCandles({ symbol: "TCS", interval: "1d" }, {})).rejects.toThrow(/not configured/);
