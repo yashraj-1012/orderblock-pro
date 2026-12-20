@@ -24,6 +24,29 @@ describe("detectLiquidity", () => {
     expect(result.find(x=>x.side==="buy-side")?.status).toBe("swept");
   });
 
+
+  it("keeps a pool's detection time and level fixed when later equal highs appear", () => {
+    const base=[c(0,8,10,7,9),c(1,9,12,8,11),c(2,10,11,8,9),c(3,9,12,8,11),c(4,10,11,8,9),c(5,9,10,7,8),c(6,8,9,7,8)];
+    const extended=[...base,c(7,9,12,8,11),c(8,10,11,8,10),c(9,9,10,7,8)];
+    const original=detectLiquidity(base,{swingLeft:1,swingRight:1,tolerancePercent:0.1}).find(x=>x.side==="buy-side");
+    const later=detectLiquidity(extended,{swingLeft:1,swingRight:1,tolerancePercent:0.1}).find(x=>x.side==="buy-side");
+    expect(original).toBeDefined();
+    expect(later).toMatchObject({
+      price: original!.price,
+      detectedAtIndex: original!.detectedAtIndex,
+      detectedAt: original!.detectedAt,
+      firstSwingIndex: original!.firstSwingIndex,
+    });
+    expect(later!.touches).toBe(3);
+  });
+
+  it("does not treat a sweep before the second touch confirmation as a pool sweep", () => {
+    const candles=[c(0,8,10,7,9),c(1,9,12,8,11),c(2,11,13,8,9),c(3,9,12,8,11),c(4,10,11,8,9),c(5,9,10,7,8),c(6,8,9,7,8)];
+    const result=detectLiquidity(candles,{swingLeft:1,swingRight:1,tolerancePercent:0.1});
+    const pool=result.find(x=>x.side==="buy-side");
+    expect(pool?.detectedAtIndex).toBe(4);
+    expect(pool?.status).toBe("untouched");
+  });
   it("returns no pools when there are no repeated confirmed pivots", () => {
     expect(detectLiquidity([c(0,1,2,0,1),c(1,1,2,0,1),c(2,1,2,0,1)])).toEqual([]);
   });
