@@ -142,9 +142,11 @@ export function runOrderBlockBacktest(candles: Candle[], options: BacktestOption
   let position: Position | null = null;
   let pending: { block: OrderBlock; side: "long" | "short"; signalIndex: number } | null = null;
   let rejectedSignals = 0;
+  let closedThisBar = false;
 
   const close = (exitIndex: number, price: number, reason: BacktestTrade["exitReason"]) => {
     if (!position) return;
+    closedThisBar = true;
     const trade = closePosition(position, candles, exitIndex, price, reason, feeRate, slippageRate);
     trades.push(trade);
     equity += trade.netPnl;
@@ -155,6 +157,7 @@ export function runOrderBlockBacktest(candles: Candle[], options: BacktestOption
   };
 
   for (let i = 1; i < candles.length; i += 1) {
+    closedThisBar = false;
     const candle = candles[i];
 
     if (pending && pending.signalIndex < i && !position) {
@@ -208,7 +211,7 @@ export function runOrderBlockBacktest(candles: Candle[], options: BacktestOption
       else if (targetHit) close(i, position.takeProfit, "take-profit");
     }
 
-    if (!position && !pending) {
+    if (!position && !pending && !closedThisBar) {
       const candidates = orderBlocks.filter(block =>
         block.detectedAtIndex < i &&
         (block.side === "demand"
