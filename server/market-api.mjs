@@ -60,7 +60,13 @@ export async function getMarketCandles(params, env = process.env, fetchImpl = fe
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return { ...cached.value, cache: "hit" };
   let url, headers;
   if (provider === "upstox") {
-    ({ url, headers } = buildUpstoxRequest(request, env));
+    let instrumentMap;
+    try { instrumentMap = JSON.parse(env.UPSTOX_INSTRUMENT_MAP || "{}"); }
+    catch { throw new Error("UPSTOX_INSTRUMENT_MAP must be valid JSON."); }
+    if (!instrumentMap[request.symbol]) {
+      instrumentMap[request.symbol] = await resolveNseInstrumentKey(request.symbol, fetchImpl);
+    }
+    ({ url, headers } = buildUpstoxRequest(request, { ...env, UPSTOX_INSTRUMENT_MAP: JSON.stringify(instrumentMap) }));
   } else {
     let endpoint = env.MARKET_DATA_URL_TEMPLATE;
     endpoint = endpoint.split("{symbol}").join(encodeURIComponent(request.symbol));
