@@ -57,6 +57,10 @@ npm test
 npm run build
 ```
 
+## Backtest mark-to-market equity
+
+The backtest now records one equity observation per processed candle. Marked equity includes realized capital plus open-position unrealized P&L, estimated with adverse exit slippage and round-trip fees at that candle's close. Maximum drawdown is measured from the running peak of this marked equity curve, not only from closed-trade balances. Any position still open at the end of the dataset is closed at the final candle close and the final curve point is reconciled to realized ending capital. This remains a bar-close approximation: it does not model intrabar portfolio valuation, funding, taxes, market impact, or partial fills.
+
 ## Chart timeframe resampling
 
 `src/lib/resample.ts` aggregates lower/equal-timeframe OHLCV candles into 1m, 5m, 15m, 30m, 1h, 1d or 1w buckets. Intraday buckets align to the NSE 09:15 IST session open; daily buckets use IST calendar dates and weekly buckets begin on Monday in IST. It rejects upsampling when the minimum observed source-candle spacing is coarser than the selected target. Resampling changes candle granularity only; it does not create missing market observations.
