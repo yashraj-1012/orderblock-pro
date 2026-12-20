@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { clearInstrumentCatalogCache } from "./instruments.mjs";
 import { allowRequest, getMarketCandles, getMarketLtp, getMarketDataHealth, validateMarketRequest } from "./market-api.mjs";
 
 const candles = Array.from({ length: 8 }, (_, i) => ({
@@ -57,6 +58,7 @@ describe("secure market API", () => {
 
 
   it("resolves NSE symbols and returns normalized Upstox LTP quotes", async () => {
+    clearInstrumentCatalogCache();
     const master = [
       {segment:"NSE_EQ",exchange:"NSE",instrument_type:"EQ",instrument_key:"NSE_EQ|INE000A01000",trading_symbol:"AUTOTEST",name:"AUTO TEST LTD"},
       {segment:"NSE_INDEX",exchange:"NSE",instrument_type:"INDEX",instrument_key:"NSE_INDEX|Nifty 50",trading_symbol:"NIFTY",name:"Nifty 50"},
