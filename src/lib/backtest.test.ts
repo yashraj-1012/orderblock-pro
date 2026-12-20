@@ -25,6 +25,9 @@ describe("runOrderBlockBacktest",()=>{
     expect(result.trades).toHaveLength(1);
     expect(result.trades[0]).toMatchObject({side:"long",signalIndex:6,entryIndex:7,exitIndex:7,exitReason:"take-profit"});
     expect(result.finalCapital).toBeGreaterThan(result.initialCapital);
+    expect(result.equityCurve).toHaveLength(history.length-1);
+    expect(result.equityCurve.at(-1)?.equity).toBeCloseTo(result.finalCapital);
+    expect(result.equityCurve.every(point=>Number.isFinite(point.drawdownPercent))).toBe(true);
   });
   it("assumes stop-loss first when stop and target are both touched in one candle",()=>{
     const candles=[...history.slice(0,7),c(7,12.5,18,9,17.5),...history.slice(8)];
@@ -43,6 +46,7 @@ describe("runOrderBlockBacktest",()=>{
     expect(result.finalCapital).toBeCloseTo(result.initialCapital+result.netPnl);
     expect(result.winRate).toBeGreaterThanOrEqual(0);
     expect(result.maxDrawdownPercent).toBeGreaterThanOrEqual(0);
+    expect(result.equityCurve[0].timestamp).toBe(history[1].timestamp);
     expect(()=>runOrderBlockBacktest(history,{riskPercent:50})).toThrow(/ranges/);
     expect(()=>runOrderBlockBacktest(history.slice(0,8))).toThrow(/10 candles/);
   });
