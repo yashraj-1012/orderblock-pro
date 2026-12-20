@@ -34,7 +34,7 @@ export function normalizeUpstoxPayload(payload) {
   if (payload?.status !== "success" || !Array.isArray(payload?.data?.candles)) {
     throw new Error("Upstox returned an unexpected response. Check the instrument key, token and date range.");
   }
-  const rows = payload.data.candles;
+  const rows = [...payload.data.candles].sort((left, right) => Date.parse(left?.[0]) - Date.parse(right?.[0]));
   if (rows.length < 8 || rows.length > 20000) throw new Error("Upstox must return between 8 and 20,000 candles.");
   let previous = -Infinity;
   return rows.map((row, index) => {
