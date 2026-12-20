@@ -33,6 +33,27 @@ describe("secure market API", () => {
       MARKET_DATA_URL_TEMPLATE: "https://provider.example"
     }, async () => ({ ok: true, json: async () => ({ candles: candles.slice(0, 4) }) }))).rejects.toThrow(/between 8/);
   });
+
+  it("auto-resolves an NSE instrument key when no explicit map entry exists", async () => {
+    const master = [{ segment: "NSE_EQ", exchange: "NSE", instrument_type: "EQ",
+      instrument_key: "NSE_EQ|INE000A01000", trading_symbol: "AUTOTEST", name: "AUTO TEST LTD" }];
+    const rows = Array.from({ length: 8 }, (_, i) => [
+      "2026-01-01T09:" + String(15 + i).padStart(2, "0") + ":00+05:30", 100, 103, 99, 102, 500
+    ]);
+    let calls = 0;
+    let historicalUrl;
+    const fetchMock = async (url) => {
+      calls++;
+      if (calls === 1) return { ok: true, json: async () => master };
+      historicalUrl = String(url);
+      return { ok: true, json: async () => ({ status: "success", data: { candles: rows } }) };
+    };
+    const result = await getMarketCandles({ symbol: "AUTOTEST", interval: "1d", from: "2026-01-01", to: "2026-01-31" }, {
+      MARKET_DATA_PROVIDER: "upstox", UPSTOX_ANALYTICS_TOKEN: "test-token"
+    }, fetchMock);
+    expect(historicalUrl).toContain("NSE_EQ%7CINE000A01000");
+    expect(result.candles).toHaveLength(8);
+  });
   it("enforces a per-client request limit", () => {
     const key = "test-client-" + Math.random();
     for (let i = 0; i < 30; i++) expect(allowRequest(key, 1000 + i)).toBe(true);
