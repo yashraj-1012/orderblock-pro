@@ -28,8 +28,20 @@ const defaults: Required<LiquidityOptions> = {
   tolerancePercent: 0.15,
 };
 
+type Swing = { index: number; price: number };
+type PoolState = {
+  first: Swing;
+  last: Swing;
+  touches: number;
+  price: number;
+  detectedAtIndex: number;
+  sweptAtIndex?: number;
+  scanFromIndex: number;
+};
+
 function validate(candles: Candle[], options: Required<LiquidityOptions>): void {
-  if (options.swingLeft < 1 || options.swingRight < 1 ||
+  if (!Number.isInteger(options.swingLeft) || !Number.isInteger(options.swingRight) ||
+      options.swingLeft < 1 || options.swingRight < 1 ||
       !Number.isFinite(options.tolerancePercent) || options.tolerancePercent < 0) {
     throw new Error("Liquidity options must be valid positive swing windows and a non-negative tolerance.");
   }
@@ -37,7 +49,7 @@ function validate(candles: Candle[], options: Required<LiquidityOptions>): void 
     const c = candles[i];
     if (![c.timestamp,c.open,c.high,c.low,c.close].every(Number.isFinite) ||
         c.high < Math.max(c.open,c.close,c.low) || c.low > Math.min(c.open,c.close,c.high)) {
-      throw new Error(`Invalid candle at index ${i}.`);
+      throw new Error("Invalid candle at index " + i + ".");
     }
     if (i > 0 && c.timestamp <= candles[i - 1].timestamp) {
       throw new Error("Candles must be sorted by strictly increasing timestamp.");
@@ -45,8 +57,8 @@ function validate(candles: Candle[], options: Required<LiquidityOptions>): void 
   }
 }
 
-function pivots(candles: Candle[], left: number, right: number, high: boolean) {
-  const result: { index: number; price: number }[] = [];
+function pivots(candles: Candle[], left: number, right: number, high: boolean): Swing[] {
+  const result: Swing[] = [];
   for (let i = left; i < candles.length - right; i += 1) {
     const price = high ? candles[i].high : candles[i].low;
     let valid = true;
@@ -59,6 +71,109 @@ function pivots(candles: Candle[], left: number, right: number, high: boolean) {
   return result;
 }
 
+function withinTolerance(price: number, reference: number, tolerancePercent: number): boolean {
+  return Math.abs(price - reference) / Math.max(Math.abs(reference), 1e-9) * 100 <= tolerancePercent;
+}
+
+function isSwept(side: LiquiditySide, candle: Candle, price: number): boolean {
+  return side === "buy-side"
+    ? candle.high > price && candle.close < price
+    : candle.low < price && candle.close > price;
+}
+
+function scanForSweep(
+  pool: PoolState,
+  side: LiquiditySide,
+  candles: Candle[],
+  throughIndex: number,
+): void {
+  if (pool.touches < 2 || pool.sweptAtIndex !== undefined) return;
+  const end = Math.min(throughIndex, candles.length - 1);
+  for (let i = pool.scanFromIndex; i <= end; i += 1) {
+    if (isSwept(side, candles[i], pool.price)) {
+      pool.sweptAtIndex = i;
+      break;
+    }
+  }
+  pool.scanFromIndex = end + 1;
+}
+
+/**
+ * Builds equal-high/low pools as swings become confirmed in chronological order.
+ * A pool becomes observable only after its second confirmed touch. Its price is
+ * fixed from those first two touches; later pivots cannot reprice past sweeps.
+ */
+function detectSide(
+  candles: Candle[],
+  side: LiquiditySide,
+  swings: Swing[],
+  swingRight: number,
+  tolerancePercent: number,
+): LiquidityLevel[] {
+  const provisional: PoolState[] = [];
+  const confirmed: PoolState[] = [];
+
+  for (const swing of swings) {
+    const confirmationIndex = swing.index + swingRight;
+    for (const pool of confirmed) scanForSweep(pool, side, candles, confirmationIndex);
+
+    const eligible = provisional
+      .filter(pool => withinTolerance(swing.price, pool.first.price, tolerancePercent))
+      .sort((a, b) =>
+        Math.abs(swing.price - a.first.price) - Math.abs(swing.price - b.first.price),
+      );
+    const firstTouch = eligible[0];
+
+    if (firstTouch) {
+      firstTouch.last = swing;
+      firstTouch.touches = 2;
+      firstTouch.price = (firstTouch.first.price + swing.price) / 2;
+      firstTouch.detectedAtIndex = confirmationIndex;
+      firstTouch.scanFromIndex = confirmationIndex + 1;
+      confirmed.push(firstTouch);
+      provisional.splice(provisional.indexOf(firstTouch), 1);
+      continue;
+    }
+
+    const activeMatch = confirmed
+      .filter(pool => pool.sweptAtIndex === undefined && withinTolerance(swing.price, pool.price, tolerancePercent))
+      .sort((a, b) =>
+        Math.abs(swing.price - a.price) - Math.abs(swing.price - b.price),
+      )[0];
+    if (activeMatch) {
+      activeMatch.last = swing;
+      activeMatch.touches += 1;
+    } else {
+      provisional.push({
+        first: swing,
+        last: swing,
+        touches: 1,
+        price: swing.price,
+        detectedAtIndex: -1,
+        scanFromIndex: candles.length,
+      });
+    }
+  }
+
+  for (const pool of confirmed) scanForSweep(pool, side, candles, candles.length - 1);
+
+  return confirmed.map(pool => ({
+    id: side + "-" + pool.first.index + "-" + pool.detectedAtIndex,
+    side,
+    price: pool.price,
+    firstSwingIndex: pool.first.index,
+    lastSwingIndex: pool.last.index,
+    detectedAtIndex: pool.detectedAtIndex,
+    detectedAt: candles[pool.detectedAtIndex].timestamp,
+    touches: pool.touches,
+    status: pool.sweptAtIndex === undefined ? "untouched" : "swept",
+    ...(pool.sweptAtIndex === undefined ? {} : {
+      sweptAtIndex: pool.sweptAtIndex,
+      sweptAt: candles[pool.sweptAtIndex].timestamp,
+    }),
+  }));
+}
+
 /** Equal-high/low pools and later wick-through, close-back sweeps. */
 export function detectLiquidity(
   candles: Candle[],
@@ -66,57 +181,11 @@ export function detectLiquidity(
 ): LiquidityLevel[] {
   const config = { ...defaults, ...options };
   validate(candles, config);
-  const levels: LiquidityLevel[] = [];
-
-  const groups = [
-    { side: "buy-side" as const, swings: pivots(candles, config.swingLeft, config.swingRight, true) },
-    { side: "sell-side" as const, swings: pivots(candles, config.swingLeft, config.swingRight, false) },
-  ];
-
-  for (const group of groups) {
-    const pools: { swings: { index: number; price: number }[]; price: number }[] = [];
-    for (const swing of group.swings) {
-      const pool = pools.find(item =>
-        Math.abs(swing.price - item.price) / Math.max(Math.abs(item.price), 1e-9) * 100 <= config.tolerancePercent,
-      );
-      if (pool) {
-        pool.swings.push(swing);
-        pool.price = pool.swings.reduce((sum, item) => sum + item.price, 0) / pool.swings.length;
-      } else {
-        pools.push({ swings: [swing], price: swing.price });
-      }
-    }
-
-    for (const pool of pools.filter(item => item.swings.length >= 2)) {
-      const first = pool.swings[0];
-      const last = pool.swings[pool.swings.length - 1];
-      const detectedAtIndex = last.index + config.swingRight;
-      if (detectedAtIndex >= candles.length) continue;
-      const level: LiquidityLevel = {
-        id: `${group.side}-${first.index}-${last.index}`,
-        side: group.side,
-        price: pool.price,
-        firstSwingIndex: first.index,
-        lastSwingIndex: last.index,
-        detectedAtIndex,
-        detectedAt: candles[detectedAtIndex].timestamp,
-        touches: pool.swings.length,
-        status: "untouched",
-      };
-      for (let i = detectedAtIndex + 1; i < candles.length; i += 1) {
-        const candle = candles[i];
-        const swept = group.side === "buy-side"
-          ? candle.high > level.price && candle.close < level.price
-          : candle.low < level.price && candle.close > level.price;
-        if (swept) {
-          level.status = "swept";
-          level.sweptAtIndex = i;
-          level.sweptAt = candle.timestamp;
-          break;
-        }
-      }
-      levels.push(level);
-    }
-  }
-  return levels.sort((a,b) => a.detectedAt - b.detectedAt);
+  const buy = detectSide(candles, "buy-side",
+    pivots(candles, config.swingLeft, config.swingRight, true),
+    config.swingRight, config.tolerancePercent);
+  const sell = detectSide(candles, "sell-side",
+    pivots(candles, config.swingLeft, config.swingRight, false),
+    config.swingRight, config.tolerancePercent);
+  return [...buy, ...sell].sort((a, b) => a.detectedAt - b.detectedAt);
 }
