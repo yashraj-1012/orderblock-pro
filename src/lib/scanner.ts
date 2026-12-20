@@ -51,7 +51,7 @@ export function scanStocks(inputs: ScannerInput[]): ScannerRow[] {
     const demandDistance = nearestDemand ? Math.abs(lastPrice-nearestDemand.high)/lastPrice*100 : Infinity;
     const supplyDistance = nearestSupply ? Math.abs(lastPrice-nearestSupply.low)/lastPrice*100 : Infinity;
     const nearest = demandDistance <= supplyDistance ? nearestDemand : nearestSupply;
-    const nearestZone = nearest ? (nearest.side as "demand"|"supply") : "—";
+    const nearestZone: ScannerRow["nearestZone"] = nearest ? nearest.side : "—";
     const distancePercent = nearest ? Math.min(demandDistance,supplyDistance) : null;
     const bullishEvidence = (latestBreak?.side === "bullish" ? 2 : 0) + Math.min(bullishGaps,2) + Math.min(bullishSweeps,2) + (nearestZone === "demand" ? 1 : 0);
     const bearishEvidence = (latestBreak?.side === "bearish" ? 2 : 0) + Math.min(bearishGaps,2) + Math.min(bearishSweeps,2) + (nearestZone === "supply" ? 1 : 0);
