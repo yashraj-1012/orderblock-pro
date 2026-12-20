@@ -11,3 +11,10 @@
 
 /* Liquidity pool overlays */
 .zone-rectangle.buy-liquidity{background:#e87983;border:0;border-top:1px dashed #f18b95;border-bottom:1px dashed #f18b95;opacity:.9}.zone-rectangle.sell-liquidity{background:#54c99c;border:0;border-top:1px dashed #70dcb2;border-bottom:1px dashed #70dcb2;opacity:.9}.legend-buy-liquidity,.legend-sell-liquidity{width:12px;height:2px;display:inline-block}.legend-buy-liquidity{background:#f18b95}.legend-sell-liquidity{background:#70dcb2}.timeframe-upload-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.timeframe-upload-grid .upload-zone{min-height:105px}@media(max-width:600px){.timeframe-upload-grid{grid-template-columns:1fr}}
+
+
+.provider-field{display:flex;flex-direction:column;gap:8px;min-width:0;margin:14px 0;color:var(--text-primary,#e8edf5);font-size:13px}
+.provider-field input,.provider-field select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--border,#30394a);border-radius:9px;background:var(--surface,#111827);color:inherit;font:inherit;box-sizing:border-box}
+.provider-field input:focus,.provider-field select:focus{outline:2px solid rgba(80,145,255,.45);outline-offset:1px}
+.primary-btn{border:0;border-radius:9px;padding:11px 16px;background:#316fe8;color:#fff;font-weight:650;cursor:pointer;margin:8px 0}
+.primary-btn:disabled{opacity:.6;cursor:wait}
