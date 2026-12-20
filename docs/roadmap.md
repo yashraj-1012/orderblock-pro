@@ -30,7 +30,7 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] Provider-backed historical scanner fetch for up to 25 selected symbols
 - [x] Browser-persistent watchlists and price-alert conditions
 - [x] On-demand price alert evaluation against Upstox LTP quotes with stable deduplication\n- [x] Optional browser notifications after explicit permission
-- [ ] Background refresh and alert evaluation while the app is open
+- [x] Optional 1/2/5-minute LTP polling and alert evaluation while the browser tab is open
 - [ ] Zone-touch, BOS/CHoCH, and liquidity-sweep alerts
 
 
