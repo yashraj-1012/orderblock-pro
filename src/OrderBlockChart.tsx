@@ -1,0 +1,90 @@
+import { useEffect, useRef, useState } from 'react';
+import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
+import type { Candle, OrderBlock } from './lib/order-block';
+
+type Props = { candles: Candle[]; blocks: OrderBlock[] };
+
+type ZonePosition = { id: string; side: 'demand' | 'supply'; left: number; top: number; width: number; height: number };
+
+export default function OrderBlockChart({ candles, blocks }: Props) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const [zones, setZones] = useState<ZonePosition[]>([]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || candles.length === 0) return;
+    const chart = createChart(host, {
+      width: host.clientWidth,
+      height: 420,
+      layout: { background: { color: '#101825' }, textColor: '#91a0b5', fontFamily: 'Inter, sans-serif' },
+      grid: { vertLines: { color: '#1b2939' }, horzLines: { color: '#1b2939' } },
+      rightPriceScale: { borderColor: '#2a394b' },
+      timeScale: { borderColor: '#2a394b', timeVisible: true, secondsVisible: false },
+      crosshair: { mode: 1 },
+    });
+    const series = chart.addCandlestickSeries({
+      upColor: '#54c99c', downColor: '#e87983',
+      borderUpColor: '#54c99c', borderDownColor: '#e87983',
+      wickUpColor: '#54c99c', wickDownColor: '#e87983',
+    });
+    series.setData(candles.map(candle => ({
+      time: Math.floor(candle.timestamp / 1000) as UTCTimestamp,
+      open: candle.open, high: candle.high, low: candle.low, close: candle.close,
+    })));
+    chart.timeScale().fitContent();
+    chartRef.current = chart;
+    seriesRef.current = series;
+
+    const updateZones = () => {
+      const timeScale = chart.timeScale();
+      const lastTime = Math.floor(candles[candles.length - 1].timestamp / 1000) as UTCTimestamp;
+      const right = timeScale.timeToCoordinate(lastTime);
+      if (right === null) { setZones([]); return; }
+      const next = blocks.flatMap(block => {
+        const startTime = Math.floor(block.detectedAt / 1000) as UTCTimestamp;
+        const left = timeScale.timeToCoordinate(startTime);
+        const high = series.priceToCoordinate(block.high);
+        const low = series.priceToCoordinate(block.low);
+        if (left === null || high === null || low === null) return [];
+        const x = Math.max(0, left);
+        const y = Math.min(high, low);
+        const width = Math.max(0, right - x);
+        const height = Math.max(1, Math.abs(low - high));
+        if (width <= 0) return [];
+        return [{ id: block.id, side: block.side, left: x, top: y, width, height } as ZonePosition];
+      });
+      setZones(next);
+    };
+    updateZones();
+    chart.timeScale().subscribeVisibleTimeRangeChange(updateZones);
+    const resize = new ResizeObserver(() => {
+      if (!host.isConnected) return;
+      chart.applyOptions({ width: host.clientWidth });
+      updateZones();
+    });
+    resize.observe(host);
+    return () => {
+      resize.disconnect();
+      chart.timeScale().unsubscribeVisibleTimeRangeChange(updateZones);
+      chart.remove();
+      chartRef.current = null;
+      seriesRef.current = null;
+    };
+  }, [candles, blocks]);
+
+  if (candles.length === 0) {
+    return <div className="chart-empty"><div className="chart-glyph">⌁</div><b>No historical candles loaded</b><span>Open Data import and upload an OHLCV CSV to populate this chart.</span></div>;
+  }
+
+  return <div className="chart-visual-wrap">
+    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <small>Zones extend from detection candle to latest candle</small></div>
+    <div className="chart-host" ref={hostRef}>
+      <div className="zone-overlay" aria-hidden="true">
+        {zones.map(zone => <div key={zone.id} className={`zone-rectangle ${zone.side}`} style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }} />)}
+      </div>
+    </div>
+    <p className="chart-note">Order blocks are algorithmic candidate zones derived from uploaded OHLC data, not confirmed institutional orders.</p>
+  </div>;
+}
