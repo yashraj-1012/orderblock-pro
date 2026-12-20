@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { allowRequest, getMarketCandles, getMarketDataHealth, validateMarketRequest } from "./market-api.mjs";
+import { allowRequest, getMarketCandles, getMarketLtp, getMarketDataHealth, validateMarketRequest } from "./market-api.mjs";
 
 const candles = Array.from({ length: 8 }, (_, i) => ({
   timestamp: 1_700_000_000 + i * 60, open: 10, high: 12, low: 9, close: 11, volume: 100
@@ -55,6 +55,33 @@ describe("secure market API", () => {
     expect(result.candles).toHaveLength(8);
   });
 
+
+  it("resolves NSE symbols and returns normalized Upstox LTP quotes", async () => {
+    const master = [
+      {segment:"NSE_EQ",exchange:"NSE",instrument_type:"EQ",instrument_key:"NSE_EQ|INE000A01000",trading_symbol:"AUTOTEST",name:"AUTO TEST LTD"},
+      {segment:"NSE_INDEX",exchange:"NSE",instrument_type:"INDEX",instrument_key:"NSE_INDEX|Nifty 50",trading_symbol:"NIFTY",name:"Nifty 50"},
+    ];
+    let calls=0;
+    let quoteUrl;
+    const fetchMock=async url=>{
+      calls++;
+      if(calls===1)return {ok:true,json:async()=>master};
+      quoteUrl=String(url);
+      return {ok:true,json:async()=>({status:"success",data:{
+        "NSE_EQ:AUTOTEST":{instrument_token:"NSE_EQ|INE000A01000",last_price:101,cp:99,volume:1000,ltq:10},
+        "NSE_INDEX:NIFTY":{instrument_token:"NSE_INDEX|Nifty 50",last_price:24000,cp:23900}
+      }})};
+    };
+    const result=await getMarketLtp({symbols:"AUTOTEST,NIFTY"},{MARKET_DATA_PROVIDER:"upstox",UPSTOX_ANALYTICS_TOKEN:"test"},fetchMock);
+    expect(quoteUrl).toContain("/v3/market-quote/ltp?");
+    expect(result.quotes).toHaveLength(2);
+    expect(result.quotes.find(item=>item.symbol==="AUTOTEST")?.lastPrice).toBe(101);
+    expect(result.metadata.dataStatus).toBe("provider-reported-ltp-unverified");
+  });
+  it("rejects unsupported providers and excessive LTP symbol counts", async () => {
+    await expect(getMarketLtp({symbols:"TCS"},{MARKET_DATA_PROVIDER:"custom",MARKET_DATA_URL_TEMPLATE:"https://feed.example"})).rejects.toThrow(/Upstox provider/);
+    await expect(getMarketLtp({symbols:Array.from({length:26},(_,i)=>"S"+i).join(",")},{MARKET_DATA_PROVIDER:"upstox",UPSTOX_ANALYTICS_TOKEN:"test"})).rejects.toThrow(/between 1 and 25/);
+  });
   it("rejects impossible calendar dates instead of accepting Date.parse rollover", () => {
     expect(() => validateMarketRequest({ symbol: "TCS", interval: "1d", from: "2026-02-30" })).toThrow(/Invalid From date/);
   });
