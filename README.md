@@ -29,3 +29,9 @@ No live market data is connected. Sample rows are placeholders and must not be u
 6. Watchlists, alerts and private trading journal
 
 Order-block zones are technical-analysis interpretations of OHLCV data, not proof of institutional orders or predictive signals. No broker execution or automated trading is included.
+
+## Secure market-data backend
+
+The Node API proxies provider candles so optional provider credentials remain server-side. Configure the variables in `.env.example` in a local `.env` file or hosting environment. Run `npm run dev:api` and `npm run dev` in separate terminals. The Vite development server proxies `/api` to port 8787.
+
+See [secure market-data API documentation](docs/secure-market-data-api.md). Data status remains explicitly unverified until the provider's delay and licensing claims are checked. A static-only deployment does not run this Node API.
