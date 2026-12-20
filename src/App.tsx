@@ -34,7 +34,7 @@ function StockRow({stock,rank}:{stock:Stock;rank:number}) { return <div classNam
 function downloadCsv(filename:string, rows:(string|number)[][]) {
  const csv=rows.map(row=>row.map(value=>{
   const raw=String(value);
-  const safe=typeof value==='string'&&/^[=+@\t\r]/.test(raw)?"'"+raw:raw;
+  const safe=typeof value==='string'&&/^[=+\-@\t\r]/.test(raw)?"'"+raw:raw;
   return '"'+safe.replace(/"/g,'""')+'"';
  }).join(',')).join('\r\n');
  const blob=new Blob(["\uFEFF",csv],{type:'text/csv;charset=utf-8'});
