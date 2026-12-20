@@ -10,7 +10,8 @@ import { fetchBackendMarketCandles } from './lib/market-data';
 import OrderBlockChart from './OrderBlockChart';
 import { Activity, Bell, Bookmark, ChartNoAxesCombined, ChevronDown, ChevronRight, CircleHelp, LayoutDashboard, ListFilter, Menu, Search, Settings2, ShieldCheck, SlidersHorizontal, TrendingDown, TrendingUp, Wallet, X } from 'lucide-react';
 
-type InstrumentMatch = { instrumentKey:string; tradingSymbol:string; name:string; segment:string; instrumentType:string; exchange:string };\ntype Stock = { symbol:string; sector:string; price:number; change:number; strength:number; zone:'Demand'|'Supply'; distance:string; status:'Fresh'|'Tested'|'At zone' };
+type InstrumentMatch = { instrumentKey:string; tradingSymbol:string; name:string; segment:string; instrumentType:string; exchange:string };
+type Stock = { symbol:string; sector:string; price:number; change:number; strength:number; zone:'Demand'|'Supply'; distance:string; status:'Fresh'|'Tested'|'At zone' };
 const stocks:Stock[] = [
  {symbol:'BANKINDIA',sector:'Banks',price:132.45,change:3.82,strength:198,zone:'Demand',distance:'0.42%',status:'At zone'},
  {symbol:'RBLBANK',sector:'Banks',price:184.20,change:3.14,strength:179,zone:'Demand',distance:'0.68%',status:'Fresh'},
