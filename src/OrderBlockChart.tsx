@@ -6,7 +6,7 @@ import type { LiquidityLevel } from './lib/liquidity';
 
 type Props = { candles: Candle[]; blocks: OrderBlock[]; gaps: FairValueGap[]; breaks: StructureBreak[]; liquidity: LiquidityLevel[] };
 
-type ZonePosition = { id: string; side: 'demand' | 'supply' | 'bullish-fvg' | 'bearish-fvg' | 'buy-liquidity' | 'sell-liquidity'; left: number; top: number; width: number; height: number };
+type ZonePosition = { id: string; side: 'demand' | 'supply' | 'bullish-fvg' | 'bearish-fvg' | 'buy-liquidity' | 'sell-liquidity'; state: string; left: number; top: number; width: number; height: number };
 
 export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidity }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -62,7 +62,7 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
         const width = Math.max(0, right - x);
         const height = Math.max(1, Math.abs(low - high));
         if (width <= 0) return [];
-        return [{ id: block.id, side: block.side, left: x, top: y, width, height } as ZonePosition];
+        return [{ id: block.id, side: block.side, state: block.status, left: x, top: y, width, height } as ZonePosition];
       });
       const gapZones = gaps.flatMap(gap => {
         const startTime = Math.floor(gap.detectedAt / 1000) as UTCTimestamp;
@@ -74,7 +74,7 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
         const y = Math.min(high, low);
         const width = Math.max(0, right - x);
         if (width <= 0) return [];
-        return [{ id: gap.id, side: gap.side === 'bullish' ? 'bullish-fvg' : 'bearish-fvg', left: x, top: y, width, height: Math.max(1, Math.abs(low-high)) } as ZonePosition];
+        return [{ id: gap.id, side: gap.side === 'bullish' ? 'bullish-fvg' : 'bearish-fvg', state: gap.status, left: x, top: y, width, height: Math.max(1, Math.abs(low-high)) } as ZonePosition];
       });
       const liquidityZones = liquidity.flatMap(level => {
         const startTime = Math.floor(level.detectedAt / 1000) as UTCTimestamp;
@@ -84,7 +84,7 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
         const x = Math.max(0, left);
         const width = Math.max(0, right - x);
         if (width <= 0) return [];
-        return [{ id: level.id, side: level.side === 'buy-side' ? 'buy-liquidity' : 'sell-liquidity', left: x, top: y - 1, width, height: 2 } as ZonePosition];
+        return [{ id: level.id, side: level.side === 'buy-side' ? 'buy-liquidity' : 'sell-liquidity', state: level.status, left: x, top: y - 1, width, height: 2 } as ZonePosition];
       });
       setZones([...blockZones, ...gapZones, ...liquidityZones]);
     };
@@ -115,7 +115,7 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
     <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <span className="legend-structure"/> BOS / CHoCH <span className="legend-buy-liquidity"/> Buy-side liquidity <span className="legend-sell-liquidity"/> Sell-side liquidity <small>Zones extend from detection candle to latest candle</small></div>
     <div className="chart-host" ref={hostRef}>
       <div className="zone-overlay" aria-hidden="true">
-        {zones.map(zone => <div key={zone.id} className={`zone-rectangle ${zone.side}`} style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }} />)}
+        {zones.map(zone => <div key={zone.id} className={`zone-rectangle ${zone.side} ${zone.state}`} style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }} />)}
       </div>
     </div>
     <p className="chart-note">Order blocks and FVGs are algorithmic candidate zones derived from uploaded OHLC data, not confirmed institutional orders. Liquidity lines are estimated equal-high/low pools.</p>
