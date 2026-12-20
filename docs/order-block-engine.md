@@ -2,7 +2,7 @@
 
 ## Order blocks
 The pure TypeScript engine in `src/lib/order-block.ts` consumes chronological OHLC candles and returns:
-- confirmed swing-break events (bullish/bearish structure breaks);
+- confirmed swing-break events (bullish/bearish), classified as **BOS** (continuation/initial break) or **CHoCH** (break against the prevailing detected trend);
 - candidate demand/supply blocks, selected as the last opposing candle before a qualifying break;
 - a lifecycle status of fresh, mitigated, or invalidated based on later candles in the supplied history.
 
@@ -26,7 +26,8 @@ FVGs are timestamped at the close of the third candle. Later candles update hist
 - These are technical-analysis candidate zones inferred from OHLC data, not proof of institutional orders.
 - Order blocks use close-through-swing structure breaks and a simple candle-body displacement threshold.
 - FVG detection uses a basic three-candle non-overlap definition; it does not establish market intent or predict price direction.
-- CHoCH versus BOS classification, zone scoring, and multi-timeframe confluence are not yet implemented.
+- BOS/CHoCH classification is a simplified single-timeframe trend-state heuristic: the first break establishes direction as BOS; a break in the opposite direction is CHoCH and switches the detected trend. It is not a complete market-structure model and does not infer higher-timeframe context.
+- Zone scoring and multi-timeframe confluence are not yet implemented.
 - The caller must supply clean, correctly adjusted OHLC data. Corporate actions and bad candles can distort zones.
 - This is research tooling, not a trading signal or broker execution system.
 
