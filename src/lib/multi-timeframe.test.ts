@@ -39,6 +39,30 @@ describe("findMultiTimeframeConfluence", () => {
     expect(result.every((zone) => new Set(zone.timeframes).size === zone.timeframes.length)).toBe(true);
   });
 
+
+  it("produces the same confluence when timeframe uploads are reordered", () => {
+    const inputs=[
+      { timeframe: "15m", blocks: [block("a", "demand", 100, 110)] },
+      { timeframe: "1h", blocks: [block("b-narrow", "demand", 104, 105), block("b-wide", "demand", 102, 108)] },
+      { timeframe: "1d", blocks: [block("c", "demand", 103, 107)] },
+    ];
+    expect(findMultiTimeframeConfluence(inputs)).toEqual(findMultiTimeframeConfluence([...inputs].reverse()));
+    expect(findMultiTimeframeConfluence(inputs).some(zone => zone.blockIds.includes("b-wide"))).toBe(true);
+  });
+
+  it("excludes invalidated blocks from confluence calculations", () => {
+    const invalidated={...block("old", "demand", 100, 105),status:"invalidated" as const};
+    const result=findMultiTimeframeConfluence([
+      {timeframe:"15m",blocks:[invalidated]},
+      {timeframe:"1h",blocks:[block("active","demand",102,107)]},
+    ]);
+    expect(result.every(zone=>!zone.blockIds.includes("old"))).toBe(true);
+  });
+
+  it("rejects malformed price ranges", () => {
+    const malformed={...block("bad","demand",100,105),high:Number.NaN};
+    expect(()=>findMultiTimeframeConfluence([{timeframe:"15m",blocks:[malformed]}])).toThrow(/finite/);
+  });
   it("returns no zones for an empty input", () => {
     expect(findMultiTimeframeConfluence([])).toEqual([]);
   });
