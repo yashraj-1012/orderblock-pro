@@ -4,7 +4,18 @@
 The pure TypeScript engine in `src/lib/order-block.ts` consumes chronological OHLC candles and returns:
 - confirmed swing-break events (bullish/bearish), classified as **BOS** (continuation/initial break) or **CHoCH** (break against the prevailing detected trend);
 - candidate demand/supply blocks, selected as the last opposing candle before a qualifying break;
-- a lifecycle status of fresh, mitigated, or invalidated based on later candles in the supplied history.
+- a lifecycle status of fresh, mitigated, or invalidated based on later candles in the supplied history;
+- a 0–100 strength score captured at detection time, with a weak/moderate/strong label.
+
+## Zone-strength score
+
+The initial score is deliberately a transparent heuristic, not a reversal probability or confidence estimate:
+- displacement contributes up to 70 points, based on the break candle body relative to the average body of the preceding configured period;
+- when current and comparison-period volume are all present and positive, relative volume contributes up to 30 points;
+- when volume is missing or unusable, the score is normalized from displacement alone rather than treating missing volume as weak volume;
+- labels are weak (0–39), moderate (40–69), and strong (70–100).
+
+The score is computed using candles available at the break candle only. Appending later candles does not change it. Freshness and later mitigation/invalidation are shown separately and do not retroactively alter the score.
 
 ## Fair value gaps
 The engine in `src/lib/fair-value-gap.ts` detects three-candle non-overlap patterns:
@@ -27,7 +38,7 @@ FVGs are timestamped at the close of the third candle. Later candles update hist
 - Order blocks use close-through-swing structure breaks and a simple candle-body displacement threshold.
 - FVG detection uses a basic three-candle non-overlap definition; it does not establish market intent or predict price direction.
 - BOS/CHoCH classification is a simplified single-timeframe trend-state heuristic: the first break establishes direction as BOS; a break in the opposite direction is CHoCH and switches the detected trend. It is not a complete market-structure model and does not infer higher-timeframe context.
-- Zone scoring and multi-timeframe confluence are not yet implemented.
+- The initial zone-strength score is a heuristic based on displacement and optional relative volume; it does not include multi-timeframe confluence, retest quality, or a statistical outcome model.
 - The caller must supply clean, correctly adjusted OHLC data. Corporate actions and bad candles can distort zones.
 - This is research tooling, not a trading signal or broker execution system.
 
