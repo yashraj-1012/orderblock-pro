@@ -1,4 +1,4 @@
-import type { ScannerRow } from "./scanner";
+export type PriceObservation = { symbol: string; lastPrice: number; asOf: number };
 
 export type PriceAlertDirection = "above" | "below";
 export type WatchlistItem = {
@@ -18,7 +18,7 @@ export type WatchlistAlert = {
 
 export function evaluatePriceAlerts(
   watchlist: WatchlistItem[],
-  rows: ScannerRow[],
+  rows: PriceObservation[],
 ): WatchlistAlert[] {
   const bySymbol = new Map(rows.map(row => [row.symbol.toUpperCase(), row]));
   const alerts: WatchlistAlert[] = [];
