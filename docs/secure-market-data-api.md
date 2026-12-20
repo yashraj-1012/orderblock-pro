@@ -22,3 +22,8 @@ The API has a 12-second upstream timeout, 15-second in-memory response cache, an
 ## Data integrity and compliance
 
 Every response labels data status as `unverified`. This is intentional: the API does not infer real-time/delayed status from a provider's name. Verify provider documentation, exchange entitlements, redistribution rights, symbol mapping, timezone and adjustment policy before relying on the feed. Never describe the feed as live unless the provider explicitly supplies trustworthy status metadata and the UI displays it accurately.
+
+
+## Upstox provider
+
+Set `MARKET_DATA_PROVIDER=upstox`, `UPSTOX_ACCESS_TOKEN`, and `UPSTOX_INSTRUMENT_MAP` as described in [Upstox setup](upstox-setup.md). The built-in adapter uses Upstox Historical Candle V3 and requires both `from` and `to` dates plus an exact instrument key for each symbol. It does not yet implement OAuth login or automatic access-token refresh. Keep the project for personal use under Upstox's API usage policy.
