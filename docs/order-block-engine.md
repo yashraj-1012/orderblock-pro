@@ -57,6 +57,10 @@ npm test
 npm run build
 ```
 
+## Chart timeframe resampling
+
+`src/lib/resample.ts` aggregates lower/equal-timeframe OHLCV candles into 1m, 5m, 15m, 30m, 1h, 1d or 1w buckets. Intraday buckets align to the NSE 09:15 IST session open; daily buckets use IST calendar dates and weekly buckets begin on Monday in IST. It rejects upsampling when the source median interval is coarser than the selected target. Resampling changes candle granularity only; it does not create missing market observations.
+
 ## Backtesting
 
 `src/lib/backtest.ts` provides a first deterministic order-block retest strategy. A candidate block must have been detected before a later candle touches its range and closes in the block's direction. Entry occurs at the next candle open. Stop placement uses the block boundary plus a configurable buffer; target distance uses the configured risk/reward multiple. Position size is risk-budget based and capped at 100% of current equity notional (no leverage).
