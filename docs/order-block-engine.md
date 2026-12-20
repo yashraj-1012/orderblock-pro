@@ -30,6 +30,10 @@ FVGs are timestamped at the close of the third candle. Later candles update hist
 
 `src/lib/multi-timeframe.ts` groups same-side candidate zones when their price ranges have a positive overlapping interval across distinct timeframe datasets. The displayed confluence score is the share of uploaded timeframes represented in that overlap (for example, 2 of 3 = 67). Upload separate CSV files for 15-minute, 1-hour, and daily candles for the same symbol and comparable date range. The tool does not resample data automatically or verify that files refer to the same instrument; the user must ensure that inputs are comparable. Confluence is geometric price-zone overlap, not a probability, institutional-flow confirmation, or trade signal.
 
+## Liquidity pools and sweeps
+
+`src/lib/liquidity.ts` detects confirmed swing highs and lows, groups repeated levels within a configurable percentage tolerance, and labels equal-high pools as buy-side liquidity and equal-low pools as sell-side liquidity. A pool is only available after the last swing's right-hand confirmation candles. A buy-side sweep requires a later candle to trade above the pool and close back below it; a sell-side sweep requires a later candle to trade below and close back above. The chart displays pool levels as horizontal dashed lines. This is a mechanical heuristic, not evidence of actual resting orders or participant intent.
+
 ## Anti-look-ahead rules
 - A swing pivot is not available until its configured right-hand confirmation candles have closed.
 - A structure break is timestamped at the candle that closes beyond the confirmed swing.
