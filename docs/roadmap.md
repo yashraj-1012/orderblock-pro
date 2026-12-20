@@ -21,7 +21,8 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] Deterministic multi-timeframe matching that excludes invalidated zones
 - [x] Chart IST timestamps, visible-range-aware overlays, and zone lifecycle styling
 - [ ] Improve multi-timeframe clustering beyond the current deterministic greedy matcher
-- [ ] Add chart timeframe controls, symbol selection, and index/equity analysis presets
+- [x] Add chart timeframe controls and multi-symbol dataset selection
+- [ ] Add index/equity analysis presets
 - [ ] Validate overlay behavior under vertical price-scale zoom and all browser sizes
 
 **Exit criteria:** analysis is deterministic, reproducible, explainable, and evaluated without future-data leakage.
@@ -33,7 +34,7 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] On-demand price alert evaluation against Upstox LTP quotes with stable deduplication
 - [x] Optional browser notifications after explicit permission
 - [x] Optional 1/2/5-minute LTP polling and alert evaluation while the browser tab is open
-- [ ] Zone-touch, BOS/CHoCH, and liquidity-sweep alerts
+- [x] Latest-candle order-block touch, BOS/CHoCH, liquidity-sweep and FVG-fill event alerts (refresh-driven, not background)
 
 
 **Exit criteria:** the user can monitor a chosen universe and receive useful, non-duplicated alerts. Current price alerts use manual on-demand provider LTP requests; they are not continuous streaming or background monitoring.
