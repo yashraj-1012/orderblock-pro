@@ -129,14 +129,10 @@ export default function App(){
    exitPrice:trade.exitPrice,quantity:trade.quantity,fees:trade.fees,openedAt:trade.entryAt,
    closedAt:trade.exitAt,notes:'Backtest · '+trade.exitReason+' · '+trade.rMultiple.toFixed(2)+'R · '+trade.blockId,source:'backtest'
   }));
-  let added=0;
-  setJournalEntries(previous=>{
-   const existing=new Set(previous.map(item=>item.id));
-   const fresh=imported.filter(item=>!existing.has(item.id));
-   added=fresh.length;
-   return [...fresh,...previous];
-  });
-  setJournalStatus(added+' backtest trade(s) added to the journal.');
+  const existing=new Set(journalEntries.map(item=>item.id));
+  const fresh=imported.filter(item=>!existing.has(item.id));
+  setJournalEntries(previous=>[...fresh,...previous.filter(item=>!fresh.some(entry=>entry.id===item.id))]);
+  setJournalStatus(fresh.length+' backtest trade(s) added to the journal.');
   setActive('Trading journal');
  };
  const handleDeleteJournalEntry = (id:string) => setJournalEntries(previous=>previous.filter(item=>item.id!==id));
