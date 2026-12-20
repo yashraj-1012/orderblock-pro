@@ -49,7 +49,7 @@ export async function getMarketCandles(params, env = process.env, fetchImpl = fe
     error.statusCode = 503;
     throw error;
   }
-  const key = JSON.stringify(request);
+  const key = JSON.stringify([template, request]);
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return { ...cached.value, cache: "hit" };
   const url = new URL(template.replace(/\{(symbol|interval|from|to)\}/g, (_, name) => encodeURIComponent(request[name])));
