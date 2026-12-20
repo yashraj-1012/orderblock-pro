@@ -41,6 +41,15 @@ describe("resampleCandles",()=>{
     expect(result[0].timestamp).toBe(Date.parse("2026-12-14T00:00:00+05:30"));
     expect(result[0]).toMatchObject({open:100,high:103,low:99,close:102,volume:20});
   });
+
+  it("does not mistake weekend gaps in daily data for a coarser source interval",()=>{
+    const input=[
+      c("2026-12-14T09:15:00+05:30",100,102,99,101),
+      c("2026-12-15T09:15:00+05:30",101,103,100,102),
+      c("2026-12-17T09:15:00+05:30",102,104,101,103),
+    ];
+    expect(resampleCandles(input,"1d")).toHaveLength(3);
+  });
   it("rejects upsampling and unordered data",()=>{
     const hourly=[c("2026-12-18T09:15:00+05:30",100,101,99,100),c("2026-12-18T10:15:00+05:30",100,102,98,101)];
     expect(()=>resampleCandles(hourly,"15m")).toThrow(/upsample/);
