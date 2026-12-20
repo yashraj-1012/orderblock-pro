@@ -43,6 +43,27 @@ describe("detectOrderBlocks", () => {
     expect(result.structureBreaks[1].trendAfterBreak).toBe("bearish");
   });
 
+
+  it("assigns a bounded detection-time strength score when volume is unavailable", () => {
+    const block = detectOrderBlocks(bullishBreak, options).orderBlocks[0];
+    expect(block.strengthScore).toBeGreaterThanOrEqual(0);
+    expect(block.strengthScore).toBeLessThanOrEqual(100);
+    expect(["weak", "moderate", "strong"]).toContain(block.strengthLabel);
+  });
+
+  it("scores stronger displacement at least as highly when volume is unavailable", () => {
+    const stronger = [...bullishBreak.slice(0, 4), candle(4, 14, 19, 13, 18)];
+    const baselineScore = detectOrderBlocks(bullishBreak, options).orderBlocks[0].strengthScore;
+    const strongerScore = detectOrderBlocks(stronger, options).orderBlocks[0].strengthScore;
+    expect(strongerScore).toBeGreaterThanOrEqual(baselineScore);
+  });
+
+  it("does not change the original score when later candles are appended", () => {
+    const original = detectOrderBlocks(bullishBreak, options).orderBlocks[0].strengthScore;
+    const later = detectOrderBlocks([...bullishBreak, candle(5, 16, 17, 12, 15)], options).orderBlocks[0].strengthScore;
+    expect(later).toBe(original);
+  });
+
   it("rejects candles that are not in chronological order", () => {
     expect(() => detectOrderBlocks([bullishBreak[1], bullishBreak[0]], options))
       .toThrow("Candles must be sorted");
