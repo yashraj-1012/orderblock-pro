@@ -72,6 +72,7 @@ export default function App(){
  };
  useEffect(()=>{localStorage.setItem('orderblock.journal',JSON.stringify(journalEntries));},[journalEntries]);
  useEffect(()=>{localStorage.setItem('orderblock.watchlist',JSON.stringify(watchlist));},[watchlist]);
+ useEffect(()=>{if(!watchlist.some(item=>item.enabled))setAutoMonitorEnabled(false);},[watchlist]);
  useEffect(()=>{localStorage.setItem('orderblock.alerts',JSON.stringify(alertLog));},[alertLog]);
  const handleAddWatchlist = () => {
   const symbol=watchSymbol.trim().toUpperCase();
