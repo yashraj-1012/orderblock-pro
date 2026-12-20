@@ -31,6 +31,16 @@ describe("Upstox NSE instrument master", () => {
     await expect(searchNseInstruments("T")).rejects.toThrow(/between 2 and 50/);
     await expect(getNseInstrumentCatalog(async () => ({ ok: false }))).rejects.toThrow(/download/);
   });
+
+  it("includes NSE equity series beyond EQ and refuses ambiguous exact mappings", async () => {
+    const alternate = [...master,
+      { segment: "NSE_EQ", exchange: "NSE", instrument_type: "A", instrument_key: "NSE_EQ|ALTKEY", trading_symbol: "ALTTEST", name: "ALTERNATE TEST" },
+      { segment: "NSE_EQ", exchange: "NSE", instrument_type: "BE", instrument_key: "NSE_EQ|ALTKEY2", trading_symbol: "ALTTEST", name: "ALTERNATE TEST SERIES" }
+    ];
+    const results = await searchNseInstruments("ALTTEST", async () => ({ ok: true, json: async () => alternate }));
+    expect(results.some(item => item.instrumentType === "A")).toBe(true);
+    await expect(resolveNseInstrumentKey("ALTTEST", async () => ({ ok: true, json: async () => alternate }))).rejects.toThrow(/More than one NSE equity/);
+  });
   it("caches the downloaded master during the cache window", async () => {
     let calls = 0;
     const fetchMock = async () => { calls++; return { ok: true, json: async () => master }; };
