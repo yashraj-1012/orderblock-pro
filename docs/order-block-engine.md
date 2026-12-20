@@ -57,6 +57,10 @@ npm test
 npm run build
 ```
 
+## Latest-candle structure alerts
+
+`src/lib/analysis-alerts.ts` emits events only when confirmed on the final candle in the selected dataset: an active order-block zone touch, BOS/CHoCH, a confirmed liquidity sweep, or a partial/complete FVG fill. Event IDs include symbol, event reference and candle timestamp so polling the same candle produces stable IDs. The UI displays these events for the currently selected chart symbol. They are refresh-driven observations, not a background service; a new candle is evaluated only after the dataset is refreshed. They are technical-analysis heuristics, not proof of resting orders or trade recommendations.
+
 ## Backtest mark-to-market equity
 
 The backtest now records one equity observation per processed candle. Marked equity includes realized capital plus open-position unrealized P&L, estimated with adverse exit slippage and round-trip fees at that candle's close. Maximum drawdown is measured from the running peak of this marked equity curve, not only from closed-trade balances. Any position still open at the end of the dataset is closed at the final candle close and the final curve point is reconciled to realized ending capital. This remains a bar-close approximation: it does not model intrabar portfolio valuation, funding, taxes, market impact, or partial fills.
