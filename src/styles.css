@@ -6,3 +6,5 @@
 
 /* Fair value gap overlays */
 .zone-rectangle.bullish-fvg{background:#5c9fe8;border-color:#76b5fa;opacity:.18;border-style:dashed}.zone-rectangle.bearish-fvg{background:#c18be8;border-color:#d0a4f0;opacity:.18;border-style:dashed}.legend-bull-fvg,.legend-bear-fvg{width:8px;height:8px;border-radius:2px;display:inline-block}.legend-bull-fvg{background:#76b5fa}.legend-bear-fvg{background:#d0a4f0}.import-metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+
+.legend-structure{width:9px;height:9px;display:inline-block;border-radius:50%;background:#e8b45b;border:1px solid #f2cf86}
