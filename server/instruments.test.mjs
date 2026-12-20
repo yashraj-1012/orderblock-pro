@@ -14,8 +14,9 @@ afterEach(() => clearInstrumentCatalogCache());
 describe("Upstox NSE instrument master", () => {
   it("searches equity and index symbols but excludes derivatives", async () => {
     const results = await searchNseInstruments("NIFTY", async () => ({ ok: true, json: async () => master }));
-    expect(results).toHaveLength(1);
+    expect(results).toHaveLength(2);
     expect(results[0].instrumentKey).toBe("NSE_INDEX|Nifty 50");
+    expect(results[1].tradingSymbol).toBe("BANKNIFTY");
   });
   it("matches company names and returns the stable instrument key", async () => {
     const result = await searchNseInstruments("TATA CONSULTANCY", async () => ({ ok: true, json: async () => master }));
