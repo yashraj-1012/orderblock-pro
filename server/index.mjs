@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { getMarketCandles, searchMarketInstruments, getMarketDataHealth, allowRequest } from "./market-api.mjs";
+import { getMarketCandles, getMarketLtp, searchMarketInstruments, getMarketDataHealth, allowRequest } from "./market-api.mjs";
 
 const server = createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -28,6 +28,25 @@ const server = createServer(async (req, res) => {
       const status = Number(error?.statusCode) || 400;
       res.writeHead(status);
       res.end(JSON.stringify({ error: error instanceof Error ? error.message : "Instrument search failed." }));
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/market/ltp") {
+    const clientKey = req.socket.remoteAddress || "unknown";
+    if (!allowRequest(clientKey)) {
+      res.writeHead(429);
+      res.end(JSON.stringify({ error: "Rate limit exceeded. Try again shortly." }));
+      return;
+    }
+    try {
+      const result = await getMarketLtp({ symbols: url.searchParams.get("symbols") || "" });
+      res.writeHead(200);
+      res.end(JSON.stringify(result));
+    } catch (error) {
+      const status = Number(error?.statusCode) || 400;
+      res.writeHead(status);
+      res.end(JSON.stringify({ error: error instanceof Error ? error.message : "LTP quote request failed." }));
     }
     return;
   }
