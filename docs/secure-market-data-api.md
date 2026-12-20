@@ -7,7 +7,7 @@ The Node API keeps provider configuration and optional API credentials on the se
 1. Copy `.env.example` to `.env` and fill in the provider's HTTPS URL template and credentials, if required.
 2. Run `npm run dev:api` in one terminal.
 3. Run `npm run dev` in another terminal. Vite proxies `/api` to port 8787.
-4. Check `http://localhost:5173/api/health`. The Node API binds to `127.0.0.1` by default. For a private container deployment only, set `API_HOST=0.0.0.0` and place the service behind access controls and a firewall; do not expose the unauthenticated API directly.
+4. Check `http://localhost:5173/api/health`. The Vite development server and Node API both bind to `127.0.0.1` by default. For a private container deployment only, set `API_HOST=0.0.0.0` and place the service behind access controls and a firewall; do not expose the unauthenticated API directly.
 
 Do not commit `.env`. Add the same variables to the hosting provider's server-side environment settings for deployment. The API is a Node server, so static-only hosting does not run it; deployment needs a Node service or a serverless adapter.
 
