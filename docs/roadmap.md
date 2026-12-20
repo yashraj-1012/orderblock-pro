@@ -36,8 +36,9 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 
 **Exit criteria:** the user can monitor a chosen universe and receive useful, non-duplicated alerts. Current price alerts use manual on-demand provider LTP requests; they are not continuous streaming or background monitoring.
 
-## Phase 4 — Backtesting and trading journal
-- [ ] Rule-based strategy/backtest framework with fees, slippage, and position sizing
+## Phase 4 — Backtesting and trading journal (in progress)
+- [x] First deterministic order-block retest backtest with fees, slippage, risk sizing and conservative stop-first fills
+- [ ] Expand strategy rules and add mark-to-market equity/drawdown reporting
 - [ ] Walk-forward and out-of-sample reporting
 - [ ] Trading journal with setup, chart snapshot, rationale, and outcome
 - [ ] Performance analytics and export
