@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import type { Candle, OrderBlock } from './lib/order-block';
+import type { FairValueGap } from './lib/fair-value-gap';
 
-type Props = { candles: Candle[]; blocks: OrderBlock[] };
+type Props = { candles: Candle[]; blocks: OrderBlock[]; gaps: FairValueGap[] };
 
-type ZonePosition = { id: string; side: 'demand' | 'supply'; left: number; top: number; width: number; height: number };
+type ZonePosition = { id: string; side: 'demand' | 'supply' | 'bullish-fvg' | 'bearish-fvg'; left: number; top: number; width: number; height: number };
 
-export default function OrderBlockChart({ candles, blocks }: Props) {
+export default function OrderBlockChart({ candles, blocks, gaps }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -42,7 +43,7 @@ export default function OrderBlockChart({ candles, blocks }: Props) {
       const lastTime = Math.floor(candles[candles.length - 1].timestamp / 1000) as UTCTimestamp;
       const right = timeScale.timeToCoordinate(lastTime);
       if (right === null) { setZones([]); return; }
-      const next = blocks.flatMap(block => {
+      const blockZones = blocks.flatMap(block => {
         const startTime = Math.floor(block.detectedAt / 1000) as UTCTimestamp;
         const left = timeScale.timeToCoordinate(startTime);
         const high = series.priceToCoordinate(block.high);
@@ -55,7 +56,19 @@ export default function OrderBlockChart({ candles, blocks }: Props) {
         if (width <= 0) return [];
         return [{ id: block.id, side: block.side, left: x, top: y, width, height } as ZonePosition];
       });
-      setZones(next);
+      const gapZones = gaps.flatMap(gap => {
+        const startTime = Math.floor(gap.detectedAt / 1000) as UTCTimestamp;
+        const left = timeScale.timeToCoordinate(startTime);
+        const high = series.priceToCoordinate(gap.high);
+        const low = series.priceToCoordinate(gap.low);
+        if (left === null || high === null || low === null) return [];
+        const x = Math.max(0, left);
+        const y = Math.min(high, low);
+        const width = Math.max(0, right - x);
+        if (width <= 0) return [];
+        return [{ id: gap.id, side: gap.side === 'bullish' ? 'bullish-fvg' : 'bearish-fvg', left: x, top: y, width, height: Math.max(1, Math.abs(low-high)) } as ZonePosition];
+      });
+      setZones([...blockZones, ...gapZones]);
     };
     updateZones();
     chart.timeScale().subscribeVisibleTimeRangeChange(updateZones);
@@ -72,19 +85,19 @@ export default function OrderBlockChart({ candles, blocks }: Props) {
       chartRef.current = null;
       seriesRef.current = null;
     };
-  }, [candles, blocks]);
+  }, [candles, blocks, gaps]);
 
   if (candles.length === 0) {
     return <div className="chart-empty"><div className="chart-glyph">⌁</div><b>No historical candles loaded</b><span>Open Data import and upload an OHLCV CSV to populate this chart.</span></div>;
   }
 
   return <div className="chart-visual-wrap">
-    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <small>Zones extend from detection candle to latest candle</small></div>
+    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <small>Zones extend from detection candle to latest candle</small></div>
     <div className="chart-host" ref={hostRef}>
       <div className="zone-overlay" aria-hidden="true">
         {zones.map(zone => <div key={zone.id} className={`zone-rectangle ${zone.side}`} style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }} />)}
       </div>
     </div>
-    <p className="chart-note">Order blocks are algorithmic candidate zones derived from uploaded OHLC data, not confirmed institutional orders.</p>
+    <p className="chart-note">Order blocks and FVGs are algorithmic candidate zones derived from uploaded OHLC data, not confirmed institutional orders.</p>
   </div>;
 }
