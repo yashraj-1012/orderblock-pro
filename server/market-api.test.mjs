@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { allowRequest, getMarketCandles, validateMarketRequest } from "./market-api.mjs";
+import { allowRequest, getMarketCandles, getMarketDataHealth, validateMarketRequest } from "./market-api.mjs";
 
 const candles = Array.from({ length: 8 }, (_, i) => ({
   timestamp: 1_700_000_000 + i * 60, open: 10, high: 12, low: 9, close: 11, volume: 100
@@ -54,6 +54,39 @@ describe("secure market API", () => {
     expect(historicalUrl).toContain("NSE_EQ%7CINE000A01000");
     expect(result.candles).toHaveLength(8);
   });
+
+  it("rejects impossible calendar dates instead of accepting Date.parse rollover", () => {
+    expect(() => validateMarketRequest({ symbol: "TCS", interval: "1d", from: "2026-02-30" })).toThrow(/Invalid From date/);
+  });
+  it("enforces Upstox historical range limits before making network requests", async () => {
+    let calls = 0;
+    const fetchMock = async () => { calls++; throw new Error("must not call provider"); };
+    await expect(getMarketCandles({ symbol: "TCS", interval: "1m", from: "2026-01-01", to: "2026-03-01" }, {
+      MARKET_DATA_PROVIDER: "upstox", UPSTOX_ANALYTICS_TOKEN: "test"
+    }, fetchMock)).rejects.toThrow(/one-month/);
+    await expect(getMarketCandles({ symbol: "TCS", interval: "30m", from: "2026-01-01", to: "2026-06-01" }, {
+      MARKET_DATA_PROVIDER: "upstox", UPSTOX_ANALYTICS_TOKEN: "test"
+    }, fetchMock)).rejects.toThrow(/three-month/);
+    expect(calls).toBe(0);
+  });
+  it("returns explicit provider health without exposing credentials", () => {
+    const health = getMarketDataHealth({ MARKET_DATA_PROVIDER: "upstox", UPSTOX_ANALYTICS_TOKEN: "do-not-return-this" });
+    expect(health.configured).toBe(true);
+    expect(health.credentialType).toBe("analytics-token");
+    expect(JSON.stringify(health)).not.toContain("do-not-return-this");
+    expect(health.upstreamConnectivity).toBe("not-checked");
+  });
+  it("includes candle range and freshness timestamps in historical metadata", async () => {
+    const symbol = "METATEST";
+    const result = await getMarketCandles({ symbol, interval: "1d" }, {
+      MARKET_DATA_URL_TEMPLATE: "https://provider.example/" + symbol
+    }, async () => ({ ok: true, json: async () => ({ candles }) }));
+    expect(result.metadata.dataStatus).toBe("historical-unverified");
+    expect(result.metadata.candleCount).toBe(8);
+    expect(result.metadata.firstCandleAt).toBe(candles[0].timestamp);
+    expect(result.metadata.lastCandleAt).toBe(candles[7].timestamp);
+  });
+
   it("enforces a per-client request limit", () => {
     const key = "test-client-" + Math.random();
     for (let i = 0; i < 30; i++) expect(allowRequest(key, 1000 + i)).toBe(true);
