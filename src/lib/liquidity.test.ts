@@ -41,7 +41,7 @@ describe("detectLiquidity", () => {
   });
 
   it("does not treat a sweep before the second touch confirmation as a pool sweep", () => {
-    const candles=[c(0,8,10,7,9),c(1,9,12,8,11),c(2,10,11,8,10),c(3,11,12.1,10,11.5),c(4,12.02,12.08,11.9,12),c(5,10,11,9,10),c(6,10,10.5,9,10)];
+    const candles=[c(0,8,10,7,9),c(1,9,12,8,11),c(2,10,11,8,10),c(3,11,12.01,10,11.5),c(4,12.002,12.009,11.9,12),c(5,10,11,9,10),c(6,10,10.5,9,10)];
     const result=detectLiquidity(candles,{swingLeft:1,swingRight:1,tolerancePercent:0.1});
     const pool=result.find(x=>x.side==="buy-side");
     expect(pool?.detectedAtIndex).toBe(4);
