@@ -13,7 +13,7 @@ export function validateMarketRequest(params) {
   if (!/^[A-Z0-9._-]{1,30}$/.test(symbol)) throw new Error("Invalid symbol.");
   if (!ALLOWED_INTERVALS.has(interval)) throw new Error("Unsupported candle interval.");
   for (const [label, value] of [["from", from], ["to", to]]) {
-    if (value && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) throw new Error(`Invalid ${label} date.`);
+    if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) throw new Error(`Invalid ${label} date.`);
   }
   if (from && to && from > to) throw new Error("From date must not be after to date.");
   return { symbol, interval, from, to };
@@ -25,7 +25,7 @@ function normalizeRows(payload) {
   let previous = -Infinity;
   return rows.map((row, index) => {
     const rawTime = row?.timestamp ?? row?.date ?? row?.time;
-    const numericTime = typeof rawTime === "number" || (typeof rawTime === "string" && /^\\d+(\\.\\d+)?$/.test(rawTime));
+    const numericTime = typeof rawTime === "number" || (typeof rawTime === "string" && /^\d+(\.\d+)?$/.test(rawTime));
     const parsedTime = numericTime ? Number(rawTime) * (Number(rawTime) < 100_000_000_000 ? 1000 : 1) : Date.parse(rawTime);
     const candle = { timestamp: parsedTime, open: Number(row.open), high: Number(row.high), low: Number(row.low), close: Number(row.close) };
     if (row.volume !== undefined && row.volume !== null && row.volume !== "") candle.volume = Number(row.volume);
@@ -52,7 +52,7 @@ export async function getMarketCandles(params, env = process.env, fetchImpl = fe
   const key = JSON.stringify(request);
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return { ...cached.value, cache: "hit" };
-  const url = new URL(template.replace(/\\{(symbol|interval|from|to)\\}/g, (_, name) => encodeURIComponent(request[name])));
+  const url = new URL(template.replace(/\{(symbol|interval|from|to)\}/g, (_, name) => encodeURIComponent(request[name])));
   if (url.protocol !== "https:" || url.username || url.password) throw new Error("Configured provider URL must use HTTPS and contain no embedded credentials.");
   const headers = { Accept: "application/json" };
   if (env.MARKET_DATA_API_KEY) {
