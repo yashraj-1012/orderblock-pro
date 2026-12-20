@@ -6,35 +6,40 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] Server-side Upstox historical candle adapter
 - [x] Read-only Analytics Token support
 - [x] NSE instrument-master search and automatic exact-symbol resolution
+- [x] Provider configuration health endpoint (does not claim upstream connectivity)
+- [x] Historical date-range validation, candle freshness metadata, and server-side cache bounds
 - [ ] Verify end-to-end historical candle retrieval with the owner's configured token
-- [ ] Add provider health diagnostics, clearer data freshness labels, and resilient retry/error handling
 - [ ] Add live quote/stream connection after validating account permissions and data terms
 
-**Exit criteria:** a user can select supported NSE symbols, retrieve real provider candles, and see clear source, timestamp, and data-status metadata.
+**Exit criteria:** a user can select supported NSE symbols, retrieve real provider candles, and see clear source, timestamp, and data-status metadata. The final verification still requires a privately configured Upstox token.
 
-## Phase 2 — Analysis engine and chart workspace
+## Phase 2 — Analysis engine and chart workspace (in progress)
 - [x] Order blocks, BOS/CHoCH, FVG, liquidity pools
 - [x] Zone strength and multi-timeframe confluence baseline
-- [ ] Improve time-evolving zone lifecycle and remove look-ahead from historical liquidity grouping
-- [ ] Improve multi-timeframe clustering and add trend/context filters
-- [ ] Add chart timeframe controls, symbol selection, and overlays with robust zoom/scroll synchronization
-- [ ] Add index and equity analysis presets
+- [x] Chronological liquidity-pool lifecycle; later swings cannot reprice earlier sweep history
+- [x] Deterministic multi-timeframe matching that excludes invalidated zones
+- [x] Chart IST timestamps, visible-range-aware overlays, and zone lifecycle styling
+- [ ] Improve multi-timeframe clustering beyond the current deterministic greedy matcher
+- [ ] Add chart timeframe controls, symbol selection, and index/equity analysis presets
+- [ ] Validate overlay behavior under vertical price-scale zoom and all browser sizes
 
 **Exit criteria:** analysis is deterministic, reproducible, explainable, and evaluated without future-data leakage.
 
-## Phase 3 — Scanner, watchlists, and alerts
+## Phase 3 — Scanner, watchlists, and alerts (in progress)
 - [x] Historical multi-symbol CSV scanner
-- [ ] Provider-backed automatic scanner refresh
-- [ ] Persistent watchlists and saved scanner filters
-- [ ] Price, zone-touch, BOS/CHoCH, and liquidity-sweep alerts
-- [ ] Alert delivery preferences and deduplication
+- [x] Provider-backed historical scanner fetch for up to 25 selected symbols
+- [x] Browser-persistent watchlists and price-alert conditions
+- [x] Manual alert evaluation against the latest loaded scanner candle with stable deduplication
+- [ ] Background refresh and alert evaluation while the app is open
+- [ ] Zone-touch, BOS/CHoCH, and liquidity-sweep alerts
+- [ ] Optional browser notifications and delivery preferences
 
-**Exit criteria:** the user can monitor a chosen universe and receive useful, non-duplicated alerts.
+**Exit criteria:** the user can monitor a chosen universe and receive useful, non-duplicated alerts. Current price alerts are manual and historical-data based, not live notifications.
 
 ## Phase 4 — Backtesting and trading journal
 - [ ] Rule-based strategy/backtest framework with fees, slippage, and position sizing
 - [ ] Walk-forward and out-of-sample reporting
-- [ ] Trade journal with setup, chart snapshot, rationale, and outcome
+- [ ] Trading journal with setup, chart snapshot, rationale, and outcome
 - [ ] Performance analytics and export
 
 **Exit criteria:** historical results are reproducible and clearly distinguish gross from net performance.
