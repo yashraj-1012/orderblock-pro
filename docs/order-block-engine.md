@@ -62,3 +62,9 @@ npm run build
 `src/lib/scanner.ts` ranks multiple uploaded symbol datasets using a deterministic 0–100 heuristic. It combines the strongest non-invalidated order-block score, latest BOS/CHoCH direction, unfilled FVG counts, swept liquidity-pool counts, and distance to the nearest active demand/supply block. Results are sorted by score and then symbol for stable ordering. Upload filenames are normalized into symbols (for example, `RELIANCE.csv`).
 
 The scanner only analyses user-uploaded historical OHLC data. The latest close is the last close in each file, not a live quote. The score is a research-ranking heuristic, not a probability, forecast, or trade recommendation. It does not compare returns across different candle intervals or verify that datasets share a common timeframe/date window.
+
+## Public market-data adapter
+
+`src/lib/market-data.ts` provides a provider-neutral browser adapter for public HTTPS JSON endpoints. Configure an endpoint URL template using `{symbol}`, `{interval}`, `{from}`, and `{to}` placeholders. The response must be either a candle array or an object with a `candles` array. Each candle uses `timestamp` (or `date`/`time`), `open`, `high`, `low`, `close`, and optional `volume`. At least eight chronological, unique candles are required.
+
+Browser access requires CORS support from the provider. This adapter deliberately does not accept API keys or broker credentials. Providers that require authentication need a trusted server-side integration with secret storage, rate limiting, entitlement checks, and provider-specific adapters. The current feature is not a built-in NSE feed and does not establish that a provider's data is real-time, licensed for redistribution, or suitable for trading. The provider's timestamp and delay metadata should be independently verified.
