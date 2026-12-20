@@ -4,6 +4,9 @@ A personal NSE market-analysis workspace. This project is independently implemen
 
 ## Current milestone
 - Responsive dashboard shell and navigation
+- Browser-based historical OHLCV CSV import and validation
+- Deterministic order-block detection with 11 unit tests
+- Interactive candlestick chart with demand/supply zone overlays from imported data
 - Search and bullish/bearish filters over clearly labelled illustrative sample rows
 - NIFTY 50 and BANK NIFTY data placeholders
 - Explicit warning that no live feed is connected
