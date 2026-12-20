@@ -74,3 +74,28 @@ export async function fetchPublicMarketCandles(request: MarketDataRequest): Prom
   const candles=normalizeMarketCandles(await response.json());
   return {symbol:request.symbol.trim().toUpperCase(),candles,sourceUrl:url};
 }
+
+
+export type BackendMarketDataResult = {
+  symbol: string;
+  candles: Candle[];
+  metadata: { provider: string; retrievedAt: string; dataStatus: "unverified"; note: string };
+};
+
+/** Requests candles from the same-origin server API; provider credentials never enter browser code. */
+export async function fetchBackendMarketCandles(request: {
+  symbol: string; interval: string; from?: string; to?: string;
+}): Promise<BackendMarketDataResult> {
+  const params = new URLSearchParams({ symbol: request.symbol, interval: request.interval });
+  if (request.from) params.set("from", request.from);
+  if (request.to) params.set("to", request.to);
+  const response = await fetch(`/api/market/candles?${params.toString()}`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) throw new Error(typeof payload.error === "string" ? payload.error : `Market API returned HTTP ${response.status}.`);
+  const candles = normalizeMarketCandles(payload);
+  if (!payload.metadata || typeof payload.metadata !== "object") throw new Error("Market API response is missing source metadata.");
+  return { symbol: request.symbol.trim().toUpperCase(), candles, metadata: payload.metadata as BackendMarketDataResult["metadata"] };
+}
