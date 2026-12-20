@@ -23,7 +23,8 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
       layout: { background: { color: '#101825' }, textColor: '#91a0b5', fontFamily: 'Inter, sans-serif' },
       grid: { vertLines: { color: '#1b2939' }, horzLines: { color: '#1b2939' } },
       rightPriceScale: { borderColor: '#2a394b' },
-      timeScale: { borderColor: '#2a394b', timeVisible: true, secondsVisible: false },
+      timeScale: { borderColor: '#2a394b', timeVisible: true, secondsVisible: false, tickMarkFormatter: (time) => new Date((time as number) * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
+      localization: { timeFormatter: (time) => new Date((time as number) * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) },
       crosshair: { mode: 1 },
     });
     const series = chart.addCandlestickSeries({
@@ -41,9 +42,14 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
 
     const updateZones = () => {
       const timeScale = chart.timeScale();
-      const lastTime = Math.floor(candles[candles.length - 1].timestamp / 1000) as UTCTimestamp;
-      const right = timeScale.timeToCoordinate(lastTime);
-      if (right === null) { setZones([]); return; }
+      const visibleRange = timeScale.getVisibleLogicalRange();
+      const lastIndex = candles.length - 1;
+      if (!visibleRange || visibleRange.from > lastIndex) { setZones([]); return; }
+      const rightIndex = Math.max(0, Math.min(lastIndex, Math.ceil(visibleRange.to)));
+      const rightTime = Math.floor(candles[rightIndex].timestamp / 1000) as UTCTimestamp;
+      const rightCoordinate = timeScale.timeToCoordinate(rightTime);
+      if (rightCoordinate === null) { setZones([]); return; }
+      const right = Math.min(host.clientWidth, rightCoordinate);
       const blockZones = blocks.flatMap(block => {
         const startTime = Math.floor(block.detectedAt / 1000) as UTCTimestamp;
         const left = timeScale.timeToCoordinate(startTime);
@@ -83,6 +89,7 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
     };
     updateZones();
     chart.timeScale().subscribeVisibleTimeRangeChange(updateZones);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(updateZones);
     const resize = new ResizeObserver(() => {
       if (!host.isConnected) return;
       chart.applyOptions({ width: host.clientWidth });
@@ -92,6 +99,7 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
     return () => {
       resize.disconnect();
       chart.timeScale().unsubscribeVisibleTimeRangeChange(updateZones);
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(updateZones);
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
