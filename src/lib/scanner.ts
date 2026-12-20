@@ -55,7 +55,7 @@ export function scanStocks(inputs: ScannerInput[]): ScannerRow[] {
     const distancePercent = nearest ? Math.min(demandDistance,supplyDistance) : null;
     const bullishEvidence = (latestBreak?.side === "bullish" ? 2 : 0) + Math.min(bullishGaps,2) + Math.min(bullishSweeps,2) + (nearestZone === "demand" ? 1 : 0);
     const bearishEvidence = (latestBreak?.side === "bearish" ? 2 : 0) + Math.min(bearishGaps,2) + Math.min(bearishSweeps,2) + (nearestZone === "supply" ? 1 : 0);
-    const direction = bullishEvidence > bearishEvidence ? "bullish" : bearishEvidence > bullishEvidence ? "bearish" : "mixed";
+    const direction: ScannerRow["direction"] = bullishEvidence > bearishEvidence ? "bullish" : bearishEvidence > bullishEvidence ? "bearish" : "mixed";
     const directional = Math.min(40, Math.max(bullishEvidence,bearishEvidence) * 8);
     const blockPoints = strongestBlock * 0.3;
     const proximityPoints = distancePercent === null ? 0 : Math.max(0, 10 - distancePercent * 2);
