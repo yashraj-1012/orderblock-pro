@@ -19,6 +19,24 @@ const nav = [{label:'Overview',icon:LayoutDashboard},{label:'Live scanner',icon:
 function StockRow({stock,rank}:{stock:Stock;rank:number}) { return <div className="stock-row"><span className="rank">{String(rank).padStart(2,'0')}</span><div className="stock-name"><b>{stock.symbol}</b><small>{stock.sector}</small></div><div className="stock-move"><b className={stock.change>0?'positive':'negative'}>{stock.change>0?'+':''}{stock.change.toFixed(2)}%</b><small>Day move</small></div><div className="row-zone"><span className={stock.zone==='Demand'?'zone-demand':'zone-supply'}>{stock.zone}</span><small>{stock.distance} away</small></div></div> }
 export default function App(){
  const [active,setActive]=useState('Overview'); const [side,setSide]=useState(false); const [query,setQuery]=useState(''); const [onlyZone,setOnlyZone]=useState(false); const [sideFilter,setSideFilter]=useState('All'); const [notice,setNotice]=useState(true); const [importName,setImportName]=useState(''); const [importError,setImportError]=useState(''); const [importResult,setImportResult]=useState<DetectionResult|null>(null); const [candleCount,setCandleCount]=useState(0); const [dateRange,setDateRange]=useState<{first:number;last:number}|null>(null); const [importWarnings,setImportWarnings]=useState<string[]>([]);
+ const handleCsvUpload = async (file?: File) => {
+  if (!file) return;
+  setImportError('');
+  setImportResult(null);
+  setDateRange(null);
+  setImportWarnings([]);
+  try {
+   const parsed = parseCandlesCsv(await file.text());
+   const result = detectOrderBlocks(parsed.candles);
+   setImportName(file.name);
+   setCandleCount(parsed.candles.length);
+   setDateRange({first:parsed.candles[0].timestamp,last:parsed.candles[parsed.candles.length-1].timestamp});
+   setImportWarnings(parsed.warnings);
+   setImportResult(result);
+  } catch (error) {
+   setImportError(error instanceof Error ? error.message : 'Unable to read this CSV file.');
+  }
+ };
  const filtered=useMemo(()=>stocks.filter(s=>(!onlyZone||s.status==='At zone')&&(sideFilter==='All'||(sideFilter==='Bullish'&&s.change>0)||(sideFilter==='Bearish'&&s.change<0))&&s.symbol.toLowerCase().includes(query.toLowerCase())),[onlyZone,sideFilter,query]);
  return <div className="shell">
   <aside className={`sidebar ${side?'show':''}`}><div className="brand"><div className="brand-mark"><Activity size={19}/></div><div><b>OrderBlock <span>Pro</span></b><small>MARKET INTELLIGENCE</small></div><button className="mobile-close" onClick={()=>setSide(false)}><X size={18}/></button></div>
