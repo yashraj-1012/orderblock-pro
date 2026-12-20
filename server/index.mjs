@@ -75,6 +75,7 @@ const server = createServer(async (req, res) => {
 });
 
 const port = Number(process.env.API_PORT || 8787);
-server.listen(port, "0.0.0.0", () => {
-  console.log("OrderBlock Pro API listening on port " + port);
+const host = process.env.API_HOST || "127.0.0.1";
+server.listen(port, host, () => {
+  console.log("OrderBlock Pro API listening on " + host + ":" + port);
 });
