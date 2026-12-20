@@ -9,7 +9,8 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] Provider configuration health endpoint (does not claim upstream connectivity)
 - [x] Historical date-range validation, candle freshness metadata, and server-side cache bounds
 - [ ] Verify end-to-end historical candle retrieval with the owner's configured token
-- [x] Add on-demand Upstox V3 LTP quote retrieval for up to 25 NSE symbols\n- [ ] Add WebSocket streaming after validating account permissions and data terms
+- [x] Add on-demand Upstox V3 LTP quote retrieval for up to 25 NSE symbols
+- [ ] Add WebSocket streaming after validating account permissions and data terms
 
 **Exit criteria:** a user can select supported NSE symbols, retrieve real provider candles, and see clear source, timestamp, and data-status metadata. The final verification still requires a privately configured Upstox token.
 
@@ -29,7 +30,8 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] Historical multi-symbol CSV scanner
 - [x] Provider-backed historical scanner fetch for up to 25 selected symbols
 - [x] Browser-persistent watchlists and price-alert conditions
-- [x] On-demand price alert evaluation against Upstox LTP quotes with stable deduplication\n- [x] Optional browser notifications after explicit permission
+- [x] On-demand price alert evaluation against Upstox LTP quotes with stable deduplication
+- [x] Optional browser notifications after explicit permission
 - [x] Optional 1/2/5-minute LTP polling and alert evaluation while the browser tab is open
 - [ ] Zone-touch, BOS/CHoCH, and liquidity-sweep alerts
 
@@ -38,9 +40,11 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 
 ## Phase 4 — Backtesting and trading journal (in progress)
 - [x] First deterministic order-block retest backtest with fees, slippage, risk sizing and conservative stop-first fills
-- [ ] Expand strategy rules and add mark-to-market equity/drawdown reporting
+- [x] Add candle-by-candle mark-to-market equity and drawdown reporting
+- [ ] Expand strategy rules and add additional execution models
 - [ ] Walk-forward and out-of-sample reporting
-- [x] Browser-local trading journal for manual and imported backtest trades, with P&L summaries and notes\n- [ ] Add chart snapshots and richer setup/risk fields
+- [x] Browser-local trading journal for manual and imported backtest trades, with P&L summaries and notes
+- [ ] Add chart snapshots and richer setup/risk fields
 - [ ] Performance analytics and export
 
 **Exit criteria:** historical results are reproducible and clearly distinguish gross from net performance.
@@ -48,7 +52,11 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 ## Phase 5 — Product finish, security, and release
 - [ ] Authentication and private access controls before any hosted exposure
 - [ ] Persistent database for preferences, watchlists, alerts, and journal
-- [x] Automated tests and CI gates (npm ci, npm audit, tests and production build)\n- [x] Upgrade vulnerable Vite/Vitest dependency tree; latest audit reported zero vulnerabilities\n- [x] Loopback-only frontend/API bind by default and ignore local environment secrets\n- [x] Export/import validated browser-local watchlist, alert and journal backups\n- [ ] Add error monitoring and shared rate-limit/cache storage
+- [x] Automated tests and CI gates (npm ci, npm audit, tests and production build)
+- [x] Upgrade vulnerable Vite/Vitest dependency tree; latest audit reported zero vulnerabilities
+- [x] Loopback-only frontend/API bind by default and ignore local environment secrets
+- [x] Export/import validated browser-local watchlist, alert and journal backups
+- [ ] Add error monitoring and shared rate-limit/cache storage
 - [ ] Responsive UI polish, accessibility, and onboarding
 - [ ] Hosted preview deployment only after explicit approval and security review
 
