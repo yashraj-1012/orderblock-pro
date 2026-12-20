@@ -32,7 +32,8 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
       borderUpColor: '#54c99c', borderDownColor: '#e87983',
       wickUpColor: '#54c99c', wickDownColor: '#e87983',
     });
-    series.setMarkers(breaks.map(item => ({ time: Math.floor(item.detectedAt / 1000) as UTCTimestamp, position: item.side === 'bullish' ? 'belowBar' : 'aboveBar', color: item.classification === 'CHoCH' ? '#e8b45b' : (item.side === 'bullish' ? '#54c99c' : '#e87983'), shape: item.side === 'bullish' ? 'arrowUp' : 'arrowDown', text: item.classification })));\n    series.setData(candles.map(candle => ({
+    series.setMarkers(breaks.map(item => ({ time: Math.floor(item.detectedAt / 1000) as UTCTimestamp, position: item.side === 'bullish' ? 'belowBar' : 'aboveBar', color: item.classification === 'CHoCH' ? '#e8b45b' : (item.side === 'bullish' ? '#54c99c' : '#e87983'), shape: item.side === 'bullish' ? 'arrowUp' : 'arrowDown', text: item.classification })));
+    series.setData(candles.map(candle => ({
       time: Math.floor(candle.timestamp / 1000) as UTCTimestamp,
       open: candle.open, high: candle.high, low: candle.low, close: candle.close,
     })));
