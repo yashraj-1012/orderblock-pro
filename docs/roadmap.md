@@ -46,7 +46,8 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [ ] Walk-forward and out-of-sample reporting
 - [x] Browser-local trading journal for manual and imported backtest trades, with P&L summaries and notes
 - [ ] Add chart snapshots and richer setup/risk fields
-- [ ] Performance analytics and export
+- [x] Export backtest trades and marked equity observations as CSV
+- [ ] Performance analytics by setup, direction and market regime
 
 **Exit criteria:** historical results are reproducible and clearly distinguish gross from net performance.
 
