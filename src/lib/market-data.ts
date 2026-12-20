@@ -99,3 +99,36 @@ export async function fetchBackendMarketCandles(request: {
   if (!payload.metadata || typeof payload.metadata !== "object") throw new Error("Market API response is missing source metadata.");
   return { symbol: request.symbol.trim().toUpperCase(), candles, metadata: payload.metadata as BackendMarketDataResult["metadata"] };
 }
+
+export type BackendLtpQuote = {
+  symbol: string;
+  instrumentKey: string;
+  lastPrice: number;
+  previousClose?: number;
+  volume?: number;
+  lastTradedQuantity?: number;
+  retrievedAt: string;
+  dataStatus: "provider-reported-ltp-unverified";
+};
+
+export async function fetchBackendMarketLtp(symbols: string[]): Promise<{
+  quotes: BackendLtpQuote[];
+  missingSymbols: string[];
+  metadata: { provider: string; retrievedAt: string; dataStatus: "provider-reported-ltp-unverified"; note: string };
+}> {
+  const params = new URLSearchParams({ symbols: symbols.join(",") });
+  const response = await fetch("/api/market/ltp?" + params.toString(), {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) throw new Error(typeof payload.error === "string" ? payload.error : "Market LTP API returned HTTP " + response.status + ".");
+  if (!Array.isArray(payload.quotes) || !payload.metadata || typeof payload.metadata !== "object") {
+    throw new Error("Market LTP API response is missing quote data or metadata.");
+  }
+  return {
+    quotes: payload.quotes as BackendLtpQuote[],
+    missingSymbols: Array.isArray(payload.missingSymbols) ? payload.missingSymbols as string[] : [],
+    metadata: payload.metadata as { provider: string; retrievedAt: string; dataStatus: "provider-reported-ltp-unverified"; note: string },
+  };
+}
