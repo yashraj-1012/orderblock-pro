@@ -58,3 +58,48 @@ export function normalizeUpstoxPayload(payload) {
     return candle;
   });
 }
+
+
+export function buildUpstoxLtpRequest(instrumentKeys, env = process.env) {
+  if (!Array.isArray(instrumentKeys) || instrumentKeys.length < 1 || instrumentKeys.length > 500 ||
+      instrumentKeys.some(key => typeof key !== "string" || !key.trim())) {
+    throw new Error("Upstox LTP requests require between 1 and 500 instrument keys.");
+  }
+  const token = env.UPSTOX_ANALYTICS_TOKEN || env.UPSTOX_ACCESS_TOKEN;
+  if (!token) {
+    const error = new Error("Upstox token is missing. Set UPSTOX_ANALYTICS_TOKEN on the server (recommended), or UPSTOX_ACCESS_TOKEN.");
+    error.statusCode = 503;
+    throw error;
+  }
+  const url = new URL("https://api.upstox.com/v3/market-quote/ltp");
+  url.searchParams.set("instrument_key", instrumentKeys.join(","));
+  return { url, headers: { Accept: "application/json", Authorization: "Bearer " + token } };
+}
+
+export function normalizeUpstoxLtpPayload(payload, instruments, retrievedAt = new Date().toISOString()) {
+  if (payload?.status !== "success" || !payload?.data || typeof payload.data !== "object" || Array.isArray(payload.data)) {
+    throw new Error("Upstox returned an unexpected LTP response. Check the token and instrument keys.");
+  }
+  const byKey = new Map(instruments.map(item => [item.instrumentKey, item]));
+  const quotes = Object.values(payload.data).flatMap(item => {
+    if (!item || typeof item !== "object") return [];
+    const instrument = byKey.get(item.instrument_token);
+    const lastPrice = Number(item.last_price);
+    if (!instrument || !Number.isFinite(lastPrice) || lastPrice <= 0) return [];
+    const previousClose = item.cp === undefined || item.cp === null ? undefined : Number(item.cp);
+    const volume = item.volume === undefined || item.volume === null ? undefined : Number(item.volume);
+    const lastTradedQuantity = item.ltq === undefined || item.ltq === null ? undefined : Number(item.ltq);
+    return [{
+      symbol: instrument.symbol,
+      instrumentKey: instrument.instrumentKey,
+      lastPrice,
+      ...(Number.isFinite(previousClose) ? { previousClose } : {}),
+      ...(Number.isFinite(volume) ? { volume } : {}),
+      ...(Number.isFinite(lastTradedQuantity) ? { lastTradedQuantity } : {}),
+      retrievedAt,
+      dataStatus: "provider-reported-ltp-unverified",
+    }];
+  });
+  if (!quotes.length) throw new Error("Upstox returned no usable LTP quotes for the requested NSE instruments.");
+  return quotes;
+}
