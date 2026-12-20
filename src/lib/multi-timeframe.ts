@@ -1,10 +1,6 @@
 import type { OrderBlock, OrderBlockSide } from "./order-block";
 
-export type TimeframeOrderBlocks = {
-  timeframe: string;
-  blocks: OrderBlock[];
-};
-
+export type TimeframeOrderBlocks = { timeframe: string; blocks: OrderBlock[] };
 export type ConfluenceZone = {
   id: string;
   side: OrderBlockSide;
@@ -15,96 +11,73 @@ export type ConfluenceZone = {
   confluenceScore: number;
   label: "single-timeframe" | "multi-timeframe" | "high-confluence";
 };
-
 type Candidate = { timeframe: string; block: OrderBlock };
+type Match = { low: number; high: number; matched: Candidate[]; strength: number };
 
 function compareBlocks(a: OrderBlock, b: OrderBlock): number {
-  return a.low - b.low || a.high - b.high ||
-    b.strengthScore - a.strengthScore || a.id.localeCompare(b.id);
+  return a.low - b.low || a.high - b.high || b.strengthScore - a.strengthScore || a.id.localeCompare(b.id);
+}
+function compareMatches(a: Match, b: Match): number {
+  return b.matched.length - a.matched.length ||
+    (b.high - b.low) - (a.high - a.low) ||
+    b.strength - a.strength ||
+    a.matched.map(item=>item.timeframe+":"+item.block.id).sort().join("|")
+      .localeCompare(b.matched.map(item=>item.timeframe+":"+item.block.id).sort().join("|"));
 }
 
 /**
- * Finds overlapping active same-side order blocks across distinct timeframes.
- * Candidate ordering and tie-breaking are deterministic regardless of upload order.
- * This is price-zone agreement, not a probability or trade signal.
+ * Finds the best globally compatible same-side zone combination for each seed block.
+ * It explores alternatives across timeframes instead of greedily locking the widest
+ * local overlap, which can otherwise prevent a stronger multi-timeframe match.
  */
-export function findMultiTimeframeConfluence(
-  inputs: TimeframeOrderBlocks[],
-): ConfluenceZone[] {
-  const names = inputs.map((item) => item.timeframe.trim());
-  if (names.some((name) => !name)) throw new Error("Every timeframe needs a non-empty name.");
-  if (new Set(names).size !== names.length) throw new Error("Timeframe names must be unique.");
-
-  const groups = inputs.map(({ timeframe, blocks }) => ({
-    timeframe: timeframe.trim(),
-    blocks: blocks.filter(block => {
-      if (![block.low, block.high, block.strengthScore].every(Number.isFinite) || block.low > block.high) {
+export function findMultiTimeframeConfluence(inputs: TimeframeOrderBlocks[]): ConfluenceZone[] {
+  const names = inputs.map(item=>item.timeframe.trim());
+  if(names.some(name=>!name)) throw new Error("Every timeframe needs a non-empty name.");
+  if(new Set(names).size!==names.length) throw new Error("Timeframe names must be unique.");
+  const groups=inputs.map(({timeframe,blocks})=>({
+    timeframe:timeframe.trim(),
+    blocks:blocks.filter(block=>{
+      if(![block.low,block.high,block.strengthScore].every(Number.isFinite)||block.low>block.high)
         throw new Error("Order blocks must contain finite, ordered price ranges and scores.");
-      }
-      return block.status !== "invalidated";
+      return block.status!=="invalidated";
     }).slice().sort(compareBlocks),
-  })).sort((a, b) => a.timeframe.localeCompare(b.timeframe));
+  })).sort((a,b)=>a.timeframe.localeCompare(b.timeframe));
+  if(!groups.length)return [];
+  const candidates:Candidate[]=groups.flatMap(group=>group.blocks.map(block=>({timeframe:group.timeframe,block})))
+    .sort((a,b)=>a.block.side.localeCompare(b.block.side)||a.block.low-b.block.low||
+      a.block.high-b.block.high||a.timeframe.localeCompare(b.timeframe)||a.block.id.localeCompare(b.block.id));
+  const totalTimeframes=groups.length;
+  const zones=new Map<string,ConfluenceZone>();
 
-  const totalTimeframes = groups.length;
-  if (totalTimeframes === 0) return [];
-  const candidates: Candidate[] = groups.flatMap(group =>
-    group.blocks.map(block => ({ timeframe: group.timeframe, block })),
-  ).sort((a, b) =>
-    a.block.side.localeCompare(b.block.side) ||
-    a.block.low - b.block.low ||
-    a.block.high - b.block.high ||
-    a.timeframe.localeCompare(b.timeframe) ||
-    a.block.id.localeCompare(b.block.id),
-  );
-
-  const clusters = new Map<string, ConfluenceZone>();
-  for (const candidate of candidates) {
-    let low = candidate.block.low;
-    let high = candidate.block.high;
-    const matched: Candidate[] = [candidate];
-
-    for (const group of groups) {
-      if (group.timeframe === candidate.timeframe) continue;
-      const overlaps = group.blocks.flatMap(block => {
-        if (block.side !== candidate.block.side) return [];
-        const nextLow = Math.max(low, block.low);
-        const nextHigh = Math.min(high, block.high);
-        return nextLow <= nextHigh ? [{ block, low: nextLow, high: nextHigh }] : [];
-      }).sort((a, b) =>
-        (b.high - b.low) - (a.high - a.low) ||
-        b.block.strengthScore - a.block.strengthScore ||
-        a.block.id.localeCompare(b.block.id),
-      );
-      const best = overlaps[0];
-      if (best) {
-        low = best.low;
-        high = best.high;
-        matched.push({ timeframe: group.timeframe, block: best.block });
+  for(const seed of candidates){
+    let best:Match={low:seed.block.low,high:seed.block.high,matched:[seed],strength:seed.block.strengthScore};
+    const seedGroupIndex=groups.findIndex(group=>group.timeframe===seed.timeframe);
+    const visit=(groupIndex:number,low:number,high:number,matched:Candidate[],strength:number):void=>{
+      if(groupIndex>=groups.length){
+        const match={low,high,matched,strength};
+        if(compareMatches(match,best)<0)best=match;
+        return;
       }
-    }
-
-    const timeframes = matched.map(item => item.timeframe).sort();
-    const blockIds = matched.map(item => item.block.id).sort();
-    const id = candidate.block.side + "|" + low + "|" + high + "|" + timeframes.join(",");
-    if (clusters.has(id)) continue;
-    const count = timeframes.length;
-    clusters.set(id, {
-      id,
-      side: candidate.block.side,
-      low,
-      high,
-      timeframes,
-      blockIds,
-      confluenceScore: Math.round((count / totalTimeframes) * 100),
-      label: count >= 3 ? "high-confluence" : count >= 2 ? "multi-timeframe" : "single-timeframe",
+      const group=groups[groupIndex];
+      if(group.timeframe===seed.timeframe){visit(groupIndex+1,low,high,matched,strength);return;}
+      const compatible=group.blocks.filter(block=>block.side===seed.block.side&&Math.max(low,block.low)<=Math.min(high,block.high));
+      for(const block of compatible){
+        const nextLow=Math.max(low,block.low),nextHigh=Math.min(high,block.high);
+        visit(groupIndex+1,nextLow,nextHigh,[...matched,{timeframe:group.timeframe,block}],strength+block.strengthScore);
+      }
+      visit(groupIndex+1,low,high,matched,strength);
+    };
+    visit(0,seed.block.low,seed.block.high,[seed],seed.block.strengthScore);
+    const timeframes=best.matched.map(item=>item.timeframe).sort();
+    const blockIds=best.matched.map(item=>item.block.id).sort();
+    const id=seed.block.side+"|"+best.low+"|"+best.high+"|"+timeframes.join(",")+"|"+blockIds.join(",");
+    const count=timeframes.length;
+    zones.set(id,{
+      id,side:seed.block.side,low:best.low,high:best.high,timeframes,blockIds,
+      confluenceScore:Math.round(count/totalTimeframes*100),
+      label:count>=3?"high-confluence":count>=2?"multi-timeframe":"single-timeframe",
     });
   }
-
-  return [...clusters.values()].sort((a, b) =>
-    b.timeframes.length - a.timeframes.length ||
-    b.confluenceScore - a.confluenceScore ||
-    a.side.localeCompare(b.side) ||
-    a.low - b.low ||
-    a.id.localeCompare(b.id),
-  );
+  return [...zones.values()].sort((a,b)=>b.timeframes.length-a.timeframes.length||
+    b.confluenceScore-a.confluenceScore||a.side.localeCompare(b.side)||a.low-b.low||a.id.localeCompare(b.id));
 }
