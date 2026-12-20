@@ -11,8 +11,10 @@ export function buildUpstoxRequest(request, env = process.env) {
   if (typeof instrumentKey !== "string" || !instrumentKey.trim()) {
     throw new Error("No Upstox instrument key configured for " + request.symbol + ".");
   }
-  if (!env.UPSTOX_ACCESS_TOKEN) {
-    const error = new Error("Upstox access token is missing. Set UPSTOX_ACCESS_TOKEN on the server.");
+  // Analytics tokens are read-only and long-lived; prefer them for this analysis-only app.
+  const token = env.UPSTOX_ANALYTICS_TOKEN || env.UPSTOX_ACCESS_TOKEN;
+  if (!token) {
+    const error = new Error("Upstox token is missing. Set UPSTOX_ANALYTICS_TOKEN on the server (recommended), or UPSTOX_ACCESS_TOKEN.");
     error.statusCode = 503;
     throw error;
   }
@@ -26,7 +28,7 @@ export function buildUpstoxRequest(request, env = process.env) {
   );
   return {
     url,
-    headers: { Accept: "application/json", Authorization: "Bearer " + env.UPSTOX_ACCESS_TOKEN }
+    headers: { Accept: "application/json", Authorization: "Bearer " + token }
   };
 }
 
