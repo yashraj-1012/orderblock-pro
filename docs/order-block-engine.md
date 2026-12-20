@@ -65,6 +65,10 @@ Fees and adverse slippage are applied to both entry and exit. If one candle touc
 
 This is a simple research baseline, not an optimized strategy. It does not include taxes, exchange charges beyond the configured fee assumption, funding, market impact, partial fills, corporate-action adjustment, or intrabar tick sequencing. Maximum drawdown is calculated from closed-trade equity, not mark-to-market equity. Results are sensitive to the chosen dataset, interval, fees, slippage, and parameters; they are not forecasts or evidence of future profitability.
 
+## Trading journal
+
+The Trading journal screen stores completed manual trades and imported backtest trades in browser local storage. It calculates long/short net P&L from entry, exit, quantity and user-entered fees. Journal entries are local to the browser profile and are not synchronized or backed up remotely. Taxes and statutory charges are not calculated unless the user includes them in the fee amount.
+
 ## Historical stock scanner
 
 `src/lib/scanner.ts` ranks multiple uploaded symbol datasets using a deterministic 0–100 heuristic. It combines the strongest non-invalidated order-block score, latest BOS/CHoCH direction, unfilled FVG counts, swept liquidity-pool counts, and distance to the nearest active demand/supply block. Results are sorted by score and then symbol for stable ordering. Upload filenames are normalized into symbols (for example, `RELIANCE.csv`).
