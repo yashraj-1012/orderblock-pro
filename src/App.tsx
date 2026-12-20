@@ -239,6 +239,12 @@ export default function App(){
   try {
    const datasets=await Promise.all(symbols.map(symbol=>fetchBackendMarketCandles({symbol,interval:providerInterval,from:providerFrom,to:providerTo})));
    const rows=scanStocks(datasets.map(item=>({symbol:item.symbol,candles:item.candles})));
+   const primary=datasets[0];
+   const primaryDetection=detectOrderBlocks(primary.candles);
+   setImportCandles(primary.candles);setImportName(primary.symbol+'.csv');setImportResult(primaryDetection);
+   setImportGaps(detectFairValueGaps(primary.candles));setImportLiquidity(detectLiquidity(primary.candles));
+   setCandleCount(primary.candles.length);setDateRange({first:primary.candles[0].timestamp,last:primary.candles[primary.candles.length-1].timestamp});
+   setImportWarnings([]);setImportError('');
    const latest=Math.max(...datasets.map(item=>item.metadata.lastCandleAt??item.candles[item.candles.length-1].timestamp));
    const providers=[...new Set(datasets.map(item=>item.metadata.provider))].join(', ');
    setScannerRows(rows);setScannerSourceStatus(`Historical data from ${providers} · ${datasets.length} symbols · Latest candle ${new Date(latest).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST · Not a live quote.`);setActive('Live scanner');
