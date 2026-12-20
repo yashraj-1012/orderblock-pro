@@ -31,8 +31,17 @@ export type BacktestTrade = {
   exitReason: "stop-loss" | "take-profit" | "end-of-data";
 };
 
+export type BacktestEquityPoint = {
+  timestamp: number;
+  equity: number;
+  realizedEquity: number;
+  unrealizedPnl: number;
+  drawdownPercent: number;
+};
+
 export type BacktestResult = {
   trades: BacktestTrade[];
+  equityCurve: BacktestEquityPoint[];
   initialCapital: number;
   finalCapital: number;
   netPnl: number;
@@ -139,6 +148,7 @@ export function runOrderBlockBacktest(candles: Candle[], options: BacktestOption
   let equity = config.initialCapital;
   let peakEquity = equity;
   let maxDrawdown = 0;
+  const equityCurve: BacktestEquityPoint[] = [];
   let position: Position | null = null;
   let pending: { block: OrderBlock; side: "long" | "short"; signalIndex: number } | null = null;
   let rejectedSignals = 0;
@@ -151,8 +161,6 @@ export function runOrderBlockBacktest(candles: Candle[], options: BacktestOption
     trades.push(trade);
     equity += trade.netPnl;
     peakEquity = Math.max(peakEquity, equity);
-    const drawdown = peakEquity > 0 ? (peakEquity - equity) / peakEquity * 100 : 0;
-    maxDrawdown = Math.max(maxDrawdown, drawdown);
     position = null;
   };
 
@@ -223,9 +231,33 @@ export function runOrderBlockBacktest(candles: Candle[], options: BacktestOption
         pending = { block: selected, side: selected.side === "demand" ? "long" : "short", signalIndex: i };
       }
     }
+
+    const unrealizedPnl = position
+      ? (() => {
+          const markPrice = executionPrice(candle.close, position.side, "exit", slippageRate);
+          const direction = position.side === "long" ? 1 : -1;
+          const gross = (markPrice - position.entryPrice) * position.quantity * direction;
+          const estimatedFees = (Math.abs(position.entryPrice * position.quantity) +
+            Math.abs(markPrice * position.quantity)) * feeRate;
+          return gross - estimatedFees;
+        })()
+      : 0;
+    const markedEquity = equity + unrealizedPnl;
+    peakEquity = Math.max(peakEquity, markedEquity);
+    const drawdownPercent = peakEquity > 0 ? (peakEquity - markedEquity) / peakEquity * 100 : 0;
+    maxDrawdown = Math.max(maxDrawdown, drawdownPercent);
+    equityCurve.push({ timestamp: candle.timestamp, equity: markedEquity, realizedEquity: equity, unrealizedPnl, drawdownPercent });
   }
 
   if (position) close(candles.length - 1, candles[candles.length - 1].close, "end-of-data");
+  if (equityCurve.length) {
+    const last = equityCurve[equityCurve.length - 1];
+    equityCurve[equityCurve.length - 1] = {
+      timestamp: last.timestamp, equity, realizedEquity: equity, unrealizedPnl: 0,
+      drawdownPercent: peakEquity > 0 ? (peakEquity - equity) / peakEquity * 100 : 0,
+    };
+    maxDrawdown = Math.max(maxDrawdown, equityCurve[equityCurve.length - 1].drawdownPercent);
+  }
 
   const wins = trades.filter(trade => trade.netPnl > 0);
   const losses = trades.filter(trade => trade.netPnl < 0);
@@ -233,6 +265,7 @@ export function runOrderBlockBacktest(candles: Candle[], options: BacktestOption
   const grossLosses = Math.abs(losses.reduce((sum, trade) => sum + trade.netPnl, 0));
   return {
     trades,
+    equityCurve,
     initialCapital: config.initialCapital,
     finalCapital: equity,
     netPnl: equity - config.initialCapital,
