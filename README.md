@@ -1,37 +1,52 @@
 # OrderBlock Pro
 
-A personal NSE market-analysis workspace. This project is independently implemented and uses original code and branding; it is not affiliated with OrderBlocks.in.
+A personal-use NSE market-analysis workspace for NIFTY, BANKNIFTY and NSE equities. The project uses original code, UI and branding; it is not affiliated with OrderBlocks.in.
 
-## Current milestone
-- Responsive dashboard shell and navigation
-- Browser-based historical OHLCV CSV import and validation
-- Deterministic order-block detection with 11 unit tests
-- Interactive candlestick chart with demand/supply zone overlays from imported data
-- Search and bullish/bearish filters over clearly labelled illustrative sample rows
-- NIFTY 50 and BANK NIFTY data placeholders
-- Explicit warning that no live feed is connected
+## What is implemented
 
-## Important data notice
-No live market data is connected. Sample rows are placeholders and must not be used for trading decisions. The next milestone is to add a provider adapter for legally usable delayed or historical Indian market data.
+- Upstox Historical Candle V3 integration with server-side credentials.
+- Automatic NSE equity/index instrument resolution from the Upstox instrument master, with optional explicit overrides.
+- On-demand Upstox V3 LTP quotes for up to 25 symbols per request.
+- Provider configuration health endpoint and historical candle freshness metadata.
+- CSV import and validation for historical OHLCV candles.
+- Deterministic order blocks, BOS/CHoCH, FVGs, liquidity pools and zone-strength scoring.
+- Multi-timeframe price-zone confluence.
+- Candlestick charts with lifecycle overlays and Asia/Kolkata formatting.
+- Historical multi-symbol scanner.
+- Browser-persistent watchlists, price conditions and opt-in browser notifications.
+- Conservative order-block retest backtesting with risk sizing, fees and slippage.
+- Browser-local trade journal with manual entries and backtest trade import.
 
-## Development
-- React + TypeScript + Vite
-- Lightweight Charts dependency is included for the charting milestone
-- `npm install` then `npm run dev`
-- `npm run build` for a production build
+## Market-data and trading limitations
 
-## Roadmap
-1. API and database schema
-2. Historical candle ingestion with source attribution and timestamps
-3. Deterministic order-block and market-structure calculations with tests
-4. Candlestick chart overlays
-5. Scanner refresh worker
-6. Watchlists, alerts and private trading journal
+Historical candles are labeled historical and unverified. LTP values are provider-reported, but exchange delay, entitlement and exact trade timestamp are not independently verified. LTP is fetched on demand; there is no WebSocket streaming or background monitoring yet.
 
-Order-block zones are technical-analysis interpretations of OHLCV data, not proof of institutional orders or predictive signals. No broker execution or automated trading is included.
+Backtesting uses a simple order-block retest rule, enters on the next candle open, and assumes stop-loss first if a candle touches both stop and target. It is a research baseline, not evidence of predictive performance. Fees and slippage are configurable; taxes and all statutory charges are not modeled.
 
-## Secure market-data backend
+Watchlists and journal entries are stored in the current browser's local storage. They are not synchronized or backed up remotely. No broker order placement or automated execution is included.
 
-The Node API proxies provider candles so optional provider credentials remain server-side. Configure the variables in `.env.example` in a local `.env` file or hosting environment. Run `npm run dev:api` and `npm run dev` in separate terminals. The Vite development server proxies `/api` to port 8787.
+## Local development
 
-See [secure market-data API documentation](docs/secure-market-data-api.md). Data status remains explicitly unverified until the provider's delay and licensing claims are checked. A static-only deployment does not run this Node API.
+1. Install Node.js 22.12 or newer.
+2. Copy .env.upstox.example to .env.
+3. Add your Upstox Analytics Token to .env on the server only. Never commit .env or paste tokens into the browser.
+4. Run npm install.
+5. Start the API with npm run dev:api.
+6. Start the frontend in another terminal with npm run dev.
+7. Open the local Vite address and use Market Data to check server configuration, search symbols, fetch candles or request LTP quotes.
+
+The API binds to 127.0.0.1 by default. Do not expose the unauthenticated API publicly. Any hosted deployment requires authentication, access controls, shared rate limiting and a security review first.
+
+## Quality checks
+
+- npm test
+- npm run build
+- npm audit
+
+GitHub Actions runs the tests, production build and dependency audit summary.
+
+## Phased roadmap
+
+See docs/roadmap.md for the current status of all five delivery phases and remaining work. See docs/upstox-setup.md and docs/secure-market-data-api.md for provider configuration and limitations.
+
+Order-block zones are technical-analysis interpretations of OHLCV data, not proof of institutional orders, participant intent or predictive signals.
