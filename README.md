@@ -11,10 +11,10 @@ A personal-use NSE market-analysis workspace for NIFTY, BANKNIFTY and NSE equiti
 - CSV import and validation for historical OHLCV candles.
 - Deterministic order blocks, BOS/CHoCH, FVGs, liquidity pools and zone-strength scoring.
 - Multi-timeframe price-zone confluence.
-- Candlestick charts with selectable NSE-aligned intervals, lifecycle overlays and Asia/Kolkata formatting.
+- Candlestick charts with selectable NSE-aligned intervals, multi-symbol dataset selection, lifecycle overlays and Asia/Kolkata formatting.
 - Historical NSE structure map built from scanner results.
 - Historical multi-symbol scanner.
-- Browser-persistent watchlists, 1/2/5-minute in-tab LTP monitoring and opt-in browser notifications.
+- Browser-persistent watchlists, 1/2/5-minute in-tab LTP monitoring, opt-in browser notifications and latest-candle structure events (zone touch, BOS/CHoCH, liquidity sweep and FVG fill).
 - Conservative order-block retest backtesting with risk sizing, fees and slippage.
 - Browser-local trade journal with manual entries and backtest trade import.
 - Validated JSON export/import for watchlists, alerts and journal backups.
