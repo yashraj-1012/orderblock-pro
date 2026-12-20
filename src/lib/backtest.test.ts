@@ -26,7 +26,7 @@ describe("runOrderBlockBacktest",()=>{
     expect(result.trades[0]).toMatchObject({side:"long",signalIndex:6,entryIndex:7,exitIndex:7,exitReason:"take-profit"});
     expect(result.finalCapital).toBeGreaterThan(result.initialCapital);
     expect(result.equityCurve).toHaveLength(history.length-1);
-    expect(result.equityCurve.at(-1)?.equity).toBeCloseTo(result.finalCapital);
+    expect(result.equityCurve[result.equityCurve.length-1]?.equity).toBeCloseTo(result.finalCapital);
     expect(result.equityCurve.every(point=>Number.isFinite(point.drawdownPercent))).toBe(true);
   });
   it("assumes stop-loss first when stop and target are both touched in one candle",()=>{
