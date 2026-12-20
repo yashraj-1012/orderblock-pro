@@ -57,6 +57,14 @@ npm test
 npm run build
 ```
 
+## Backtesting
+
+`src/lib/backtest.ts` provides a first deterministic order-block retest strategy. A candidate block must have been detected before a later candle touches its range and closes in the block's direction. Entry occurs at the next candle open. Stop placement uses the block boundary plus a configurable buffer; target distance uses the configured risk/reward multiple. Position size is risk-budget based and capped at 100% of current equity notional (no leverage).
+
+Fees and adverse slippage are applied to both entry and exit. If one candle touches both stop and target, the engine assumes stop-loss first. It permits only one open position at a time and closes any remaining position at the final candle close. Signals are not entered on the candle that detects the block or on the same candle that closes a prior trade.
+
+This is a simple research baseline, not an optimized strategy. It does not include taxes, exchange charges beyond the configured fee assumption, funding, market impact, partial fills, corporate-action adjustment, or intrabar tick sequencing. Maximum drawdown is calculated from closed-trade equity, not mark-to-market equity. Results are sensitive to the chosen dataset, interval, fees, slippage, and parameters; they are not forecasts or evidence of future profitability.
+
 ## Historical stock scanner
 
 `src/lib/scanner.ts` ranks multiple uploaded symbol datasets using a deterministic 0–100 heuristic. It combines the strongest non-invalidated order-block score, latest BOS/CHoCH direction, unfilled FVG counts, swept liquidity-pool counts, and distance to the nearest active demand/supply block. Results are sorted by score and then symbol for stable ordering. Upload filenames are normalized into symbols (for example, `RELIANCE.csv`).
