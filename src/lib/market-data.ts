@@ -79,7 +79,7 @@ export async function fetchPublicMarketCandles(request: MarketDataRequest): Prom
 export type BackendMarketDataResult = {
   symbol: string;
   candles: Candle[];
-  metadata: { provider: string; retrievedAt: string; dataStatus: "unverified"; note: string };
+  metadata: { provider: string; retrievedAt: string; dataStatus: "historical-unverified" | "unverified"; interval?: string; requestedFrom?: string | null; requestedTo?: string | null; candleCount?: number; firstCandleAt?: number; lastCandleAt?: number; note: string };
 };
 
 /** Requests candles from the same-origin server API; provider credentials never enter browser code. */
