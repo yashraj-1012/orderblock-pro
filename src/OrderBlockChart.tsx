@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
+import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp, type Time } from 'lightweight-charts';
 import type { Candle, OrderBlock, StructureBreak } from './lib/order-block';
 import type { FairValueGap } from './lib/fair-value-gap';
 import type { LiquidityLevel } from './lib/liquidity';
 
 type Props = { candles: Candle[]; blocks: OrderBlock[]; gaps: FairValueGap[]; breaks: StructureBreak[]; liquidity: LiquidityLevel[] };
+
+function chartTimeToDate(time: Time): Date {
+  if (typeof time === 'number') return new Date(time * 1000);
+  if (typeof time === 'string') return new Date(time);
+  return new Date(Date.UTC(time.year, time.month - 1, time.day));
+}
 
 type ZonePosition = { id: string; side: 'demand' | 'supply' | 'bullish-fvg' | 'bearish-fvg' | 'buy-liquidity' | 'sell-liquidity'; state: string; left: number; top: number; width: number; height: number };
 
@@ -23,8 +29,8 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidi
       layout: { background: { color: '#101825' }, textColor: '#91a0b5', fontFamily: 'Inter, sans-serif' },
       grid: { vertLines: { color: '#1b2939' }, horzLines: { color: '#1b2939' } },
       rightPriceScale: { borderColor: '#2a394b' },
-      timeScale: { borderColor: '#2a394b', timeVisible: true, secondsVisible: false, tickMarkFormatter: (time) => new Date((time as number) * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
-      localization: { timeFormatter: (time) => new Date((time as number) * 1000).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) },
+      timeScale: { borderColor: '#2a394b', timeVisible: true, secondsVisible: false, tickMarkFormatter: (time: Time) => chartTimeToDate(time).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
+      localization: { timeFormatter: (time: Time) => chartTimeToDate(time).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) },
       crosshair: { mode: 1 },
     });
     const series = chart.addCandlestickSeries({
