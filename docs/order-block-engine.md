@@ -32,7 +32,7 @@ FVGs are timestamped at the close of the third candle. Later candles update hist
 
 ## Liquidity pools and sweeps
 
-`src/lib/liquidity.ts` detects confirmed swing highs and lows, groups repeated levels within a configurable percentage tolerance, and labels equal-high pools as buy-side liquidity and equal-low pools as sell-side liquidity. A pool is only available after the last swing's right-hand confirmation candles. A buy-side sweep requires a later candle to trade above the pool and close back below it; a sell-side sweep requires a later candle to trade below and close back above. The chart displays pool levels as horizontal dashed lines. This is a mechanical heuristic, not evidence of actual resting orders or participant intent.
+`src/lib/liquidity.ts` processes confirmed swing highs and lows chronologically, grouping repeated levels within a configurable percentage tolerance. A pool becomes observable only after its second confirmed touch; its reference price is fixed from those first two touches, so later pivots cannot reprice earlier sweep calculations. Once confirmed, subsequent candles are checked in sequence for a sweep. A buy-side sweep requires a later candle to trade above the pool and close back below it; a sell-side sweep requires a later candle to trade below and close back above. Pivots confirmed after a pool is swept start a separate candidate rather than changing the swept pool. The chart displays pool levels as horizontal dashed lines. This is a mechanical heuristic, not evidence of actual resting orders or participant intent.
 
 ## Anti-look-ahead rules
 - A swing pivot is not available until its configured right-hand confirmation candles have closed.
