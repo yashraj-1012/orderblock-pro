@@ -26,6 +26,10 @@ The engine in `src/lib/fair-value-gap.ts` detects three-candle non-overlap patte
 
 FVGs are timestamped at the close of the third candle. Later candles update historical fill status; do not imply that the final status was known at detection time.
 
+## Multi-timeframe confluence
+
+`src/lib/multi-timeframe.ts` groups same-side candidate zones when their price ranges have a positive overlapping interval across distinct timeframe datasets. The displayed confluence score is the share of uploaded timeframes represented in that overlap (for example, 2 of 3 = 67). Upload separate CSV files for 15-minute, 1-hour, and daily candles for the same symbol and comparable date range. The tool does not resample data automatically or verify that files refer to the same instrument; the user must ensure that inputs are comparable. Confluence is geometric price-zone overlap, not a probability, institutional-flow confirmation, or trade signal.
+
 ## Anti-look-ahead rules
 - A swing pivot is not available until its configured right-hand confirmation candles have closed.
 - A structure break is timestamped at the candle that closes beyond the confirmed swing.
@@ -38,7 +42,7 @@ FVGs are timestamped at the close of the third candle. Later candles update hist
 - Order blocks use close-through-swing structure breaks and a simple candle-body displacement threshold.
 - FVG detection uses a basic three-candle non-overlap definition; it does not establish market intent or predict price direction.
 - BOS/CHoCH classification is a simplified single-timeframe trend-state heuristic: the first break establishes direction as BOS; a break in the opposite direction is CHoCH and switches the detected trend. It is not a complete market-structure model and does not infer higher-timeframe context.
-- The initial zone-strength score is a heuristic based on displacement and optional relative volume; it does not include multi-timeframe confluence, retest quality, or a statistical outcome model.
+- The initial zone-strength score is a heuristic based on displacement and optional relative volume; it does not include retest quality or a statistical outcome model.
 - The caller must supply clean, correctly adjusted OHLC data. Corporate actions and bad candles can distort zones.
 - This is research tooling, not a trading signal or broker execution system.
 
