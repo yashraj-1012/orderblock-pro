@@ -54,7 +54,7 @@ export async function searchNseInstruments(query, fetchImpl = fetch) {
   }
   const catalog = await getNseInstrumentCatalog(fetchImpl);
   const matches = catalog.filter(item =>
-    (item.segment === "NSE_EQ" && ["EQ", "BE", "BZ", "SM", "ST"].includes(item.instrumentType)) ||
+    (item.segment === "NSE_EQ" && Boolean(item.instrumentType)) ||
     (item.segment === "NSE_INDEX" && item.instrumentType === "INDEX")
   ).filter(item =>
     item.tradingSymbol.toUpperCase().includes(term) ||
@@ -73,12 +73,12 @@ export async function searchNseInstruments(query, fetchImpl = fetch) {
 export async function resolveNseInstrumentKey(symbol, fetchImpl = fetch) {
   const results = await searchNseInstruments(symbol, fetchImpl);
   const exact = results.filter(item => item.tradingSymbol.toUpperCase() === symbol.toUpperCase());
-  if (exact.length === 1) return exact[0].instrumentKey;
-  if (exact.length > 1) {
-    const equity = exact.find(item => item.segment === "NSE_EQ");
-    const index = exact.find(item => item.segment === "NSE_INDEX");
-    return (equity || index).instrumentKey;
-  }
+  const equities = exact.filter(item => item.segment === "NSE_EQ");
+  const indices = exact.filter(item => item.segment === "NSE_INDEX");
+  if (equities.length === 1) return equities[0].instrumentKey;
+  if (equities.length > 1) throw new Error("More than one NSE equity instrument exactly matches " + symbol + ". Use Instrument lookup and select the intended listing.");
+  if (indices.length === 1) return indices[0].instrumentKey;
+  if (indices.length > 1) throw new Error("More than one NSE index instrument exactly matches " + symbol + ". Use Instrument lookup to select the intended index.");
   throw new Error("No exact NSE equity or index match found for " + symbol + ". Use Instrument lookup to confirm the listed symbol.");
 }
 
