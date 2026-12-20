@@ -50,6 +50,21 @@ describe("findMultiTimeframeConfluence", () => {
     expect(findMultiTimeframeConfluence(inputs).some(zone => zone.blockIds.includes("b-wide"))).toBe(true);
   });
 
+
+  it("finds a three-timeframe match when the widest local overlap would block it", () => {
+    const result=findMultiTimeframeConfluence([
+      {timeframe:"15m",blocks:[block("seed","demand",0,10)]},
+      {timeframe:"1h",blocks:[
+        block("wide-but-incompatible","demand",0,5),
+        block("narrow-compatible","demand",6,10),
+      ]},
+      {timeframe:"1d",blocks:[block("daily","demand",7,9)]},
+    ]);
+    expect(result[0]).toMatchObject({
+      low:7,high:9,timeframes:["15m","1d","1h"],blockIds:["daily","narrow-compatible","seed"],
+      confluenceScore:100,label:"high-confluence",
+    });
+  });
   it("excludes invalidated blocks from confluence calculations", () => {
     const invalidated={...block("old", "demand", 100, 105),status:"invalidated" as const};
     const result=findMultiTimeframeConfluence([
