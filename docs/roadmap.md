@@ -40,7 +40,7 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] First deterministic order-block retest backtest with fees, slippage, risk sizing and conservative stop-first fills
 - [ ] Expand strategy rules and add mark-to-market equity/drawdown reporting
 - [ ] Walk-forward and out-of-sample reporting
-- [ ] Trading journal with setup, chart snapshot, rationale, and outcome
+- [x] Browser-local trading journal for manual and imported backtest trades, with P&L summaries and notes\n- [ ] Add chart snapshots and richer setup/risk fields
 - [ ] Performance analytics and export
 
 **Exit criteria:** historical results are reproducible and clearly distinguish gross from net performance.
