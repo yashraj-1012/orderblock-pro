@@ -121,6 +121,7 @@ export default function App(){
  };
  const handleImportBackup = async (file?:File) => {
   if(!file)return;
+  if(file.size>5*1024*1024){setBackupStatus('Backup file exceeds the 5 MB safety limit.');return;}
   setBackupBusy(true);setBackupStatus('');
   try{
    const backup=parseLocalBackup(await file.text());
