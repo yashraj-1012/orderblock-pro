@@ -8,3 +8,6 @@
 .zone-rectangle.bullish-fvg{background:#5c9fe8;border-color:#76b5fa;opacity:.18;border-style:dashed}.zone-rectangle.bearish-fvg{background:#c18be8;border-color:#d0a4f0;opacity:.18;border-style:dashed}.legend-bull-fvg,.legend-bear-fvg{width:8px;height:8px;border-radius:2px;display:inline-block}.legend-bull-fvg{background:#76b5fa}.legend-bear-fvg{background:#d0a4f0}.import-metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 
 .legend-structure{width:9px;height:9px;display:inline-block;border-radius:50%;background:#e8b45b;border:1px solid #f2cf86}
+
+/* Liquidity pool overlays */
+.zone-rectangle.buy-liquidity{background:#e87983;border:0;border-top:1px dashed #f18b95;border-bottom:1px dashed #f18b95;opacity:.9}.zone-rectangle.sell-liquidity{background:#54c99c;border:0;border-top:1px dashed #70dcb2;border-bottom:1px dashed #70dcb2;opacity:.9}.legend-buy-liquidity,.legend-sell-liquidity{width:12px;height:2px;display:inline-block}.legend-buy-liquidity{background:#f18b95}.legend-sell-liquidity{background:#70dcb2}.timeframe-upload-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.timeframe-upload-grid .upload-zone{min-height:105px}@media(max-width:600px){.timeframe-upload-grid{grid-template-columns:1fr}}
