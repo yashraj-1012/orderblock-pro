@@ -26,6 +26,8 @@ export type OrderBlock = {
 
 export type StructureBreak = {
   side: "bullish" | "bearish";
+  classification: "BOS" | "CHoCH";
+  trendAfterBreak: "bullish" | "bearish";
   level: number;
   swingIndex: number;
   detectedAtIndex: number;
@@ -117,6 +119,7 @@ export function detectOrderBlocks(
   let latestLow: { price: number; index: number } | undefined;
   let brokenHighIndex = -1;
   let brokenLowIndex = -1;
+  let prevailingTrend: "bullish" | "bearish" | "neutral" = "neutral";
 
   for (let i = 0; i < candles.length; i += 1) {
     const pivotIndex = i - config.swingRight;
@@ -135,8 +138,11 @@ export function detectOrderBlocks(
     const displaced = baseline === 0 || body >= baseline * config.displacementMultiplier;
 
     if (latestHigh && latestHigh.index !== brokenHighIndex && current.close > latestHigh.price) {
+      const classification = prevailingTrend === "bearish" ? "CHoCH" : "BOS";
+      prevailingTrend = "bullish";
       structureBreaks.push({
-        side: "bullish", level: latestHigh.price, swingIndex: latestHigh.index,
+        side: "bullish", classification, trendAfterBreak: prevailingTrend,
+        level: latestHigh.price, swingIndex: latestHigh.index,
         detectedAtIndex: i, detectedAt: current.timestamp,
       });
       brokenHighIndex = latestHigh.index;
@@ -159,8 +165,11 @@ export function detectOrderBlocks(
     }
 
     if (latestLow && latestLow.index !== brokenLowIndex && current.close < latestLow.price) {
+      const classification = prevailingTrend === "bullish" ? "CHoCH" : "BOS";
+      prevailingTrend = "bearish";
       structureBreaks.push({
-        side: "bearish", level: latestLow.price, swingIndex: latestLow.index,
+        side: "bearish", classification, trendAfterBreak: prevailingTrend,
+        level: latestLow.price, swingIndex: latestLow.index,
         detectedAtIndex: i, detectedAt: current.timestamp,
       });
       brokenLowIndex = latestLow.index;
