@@ -9,7 +9,7 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] Provider configuration health endpoint (does not claim upstream connectivity)
 - [x] Historical date-range validation, candle freshness metadata, and server-side cache bounds
 - [ ] Verify end-to-end historical candle retrieval with the owner's configured token
-- [ ] Add live quote/stream connection after validating account permissions and data terms
+- [x] Add on-demand Upstox V3 LTP quote retrieval for up to 25 NSE symbols\n- [ ] Add WebSocket streaming after validating account permissions and data terms
 
 **Exit criteria:** a user can select supported NSE symbols, retrieve real provider candles, and see clear source, timestamp, and data-status metadata. The final verification still requires a privately configured Upstox token.
 
@@ -29,12 +29,12 @@ This roadmap targets a personal-use NSE market-analysis platform. It excludes br
 - [x] Historical multi-symbol CSV scanner
 - [x] Provider-backed historical scanner fetch for up to 25 selected symbols
 - [x] Browser-persistent watchlists and price-alert conditions
-- [x] Manual alert evaluation against the latest loaded scanner candle with stable deduplication
+- [x] On-demand price alert evaluation against Upstox LTP quotes with stable deduplication\n- [x] Optional browser notifications after explicit permission
 - [ ] Background refresh and alert evaluation while the app is open
 - [ ] Zone-touch, BOS/CHoCH, and liquidity-sweep alerts
-- [ ] Optional browser notifications and delivery preferences
 
-**Exit criteria:** the user can monitor a chosen universe and receive useful, non-duplicated alerts. Current price alerts are manual and historical-data based, not live notifications.
+
+**Exit criteria:** the user can monitor a chosen universe and receive useful, non-duplicated alerts. Current price alerts use manual on-demand provider LTP requests; they are not continuous streaming or background monitoring.
 
 ## Phase 4 — Backtesting and trading journal
 - [ ] Rule-based strategy/backtest framework with fees, slippage, and position sizing
