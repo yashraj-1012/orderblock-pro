@@ -83,8 +83,8 @@ describe("secure market API", () => {
     }, async () => ({ ok: true, json: async () => ({ candles }) }));
     expect(result.metadata.dataStatus).toBe("historical-unverified");
     expect(result.metadata.candleCount).toBe(8);
-    expect(result.metadata.firstCandleAt).toBe(candles[0].timestamp);
-    expect(result.metadata.lastCandleAt).toBe(candles[7].timestamp);
+    expect(result.metadata.firstCandleAt).toBe(candles[0].timestamp * 1000);
+    expect(result.metadata.lastCandleAt).toBe(candles[7].timestamp * 1000);
   });
 
   it("enforces a per-client request limit", () => {
