@@ -13,11 +13,8 @@ const INTERVAL_MS: Record<CandleInterval, number> = {
   "1w": 7 * DAY_MS,
 };
 
-function median(values: number[]): number {
-  const sorted = values.slice().sort((a, b) => a - b);
-  if (!sorted.length) return 0;
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+function minimumStep(values: number[]): number {
+  return values.length ? Math.min(...values) : 0;
 }
 
 function bucketStart(timestamp: number, interval: CandleInterval): number {
@@ -51,7 +48,7 @@ export function resampleCandles(candles: Candle[], interval: CandleInterval): Ca
       throw new Error("Candles must be sorted by strictly increasing timestamp.");
     }
   }
-  const sourceStep = median(candles.slice(1).map((candle, index) => candle.timestamp - candles[index].timestamp));
+  const sourceStep = minimumStep(candles.slice(1).map((candle, index) => candle.timestamp - candles[index].timestamp));
   if (sourceStep > INTERVAL_MS[interval] && interval !== "1w") {
     throw new Error("Cannot upsample this dataset into a smaller candle interval.");
   }
