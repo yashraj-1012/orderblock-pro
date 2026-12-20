@@ -1,6 +1,6 @@
 # Upstox market-data setup (personal use)
 
-The Upstox adapter uses the official Historical Candle Data V3 endpoint. It supports the app's 1m, 5m, 15m, 30m, 1h, 1d and 1w intervals. Historical candle calls require both dates and an Upstox instrument key.
+The Upstox adapter uses the official Historical Candle Data V3 endpoint for 1m, 5m, 15m, 30m, 1h, 1d and 1w intervals, plus the V3 LTP quote endpoint for on-demand last-traded-price requests. Historical candle calls require both dates and an Upstox instrument key.
 
 ## Recommended: read-only Analytics Token
 
@@ -43,7 +43,7 @@ The app currently asks for one date range per symbol and does not automatically 
 
 `GET /api/health` reports server-side provider configuration and credential type without returning secrets. It intentionally reports upstream connectivity as `not-checked`: a configured token is not proof that it is valid. A successful candle request is the actual connectivity check.
 
-The API's cache and rate limiter are in-memory and per process. They are suitable only for a private single-instance MVP; add authentication and shared storage before any hosted/public exposure. The API must run server-side. Do not expose the unauthenticated MVP Node API publicly.
+The Market Data screen can request LTP quotes for up to 25 symbols in one provider call. The Watchlist page can evaluate saved price conditions against those returned LTPs and optionally show browser notifications after the user grants permission. This is manual, on-demand polling; it is not a WebSocket stream or background alert service. Upstox LTP responses provide the last traded price, previous close, quantity and day volume, but this adapter labels them provider-reported and unverified rather than asserting an exchange timestamp or zero delay.\n\nThe API's cache and rate limiter are in-memory and per process. They are suitable only for a private single-instance MVP; add authentication and shared storage before any hosted/public exposure. The API must run server-side. Do not expose the unauthenticated MVP Node API publicly.
 
 ## Official references
 
