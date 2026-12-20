@@ -6,7 +6,7 @@ const server = createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET" && req.url === "/api/health") {
     res.writeHead(200);
-    res.end(JSON.stringify({ ok: true, providerConfigured: Boolean(process.env.MARKET_DATA_URL_TEMPLATE) }));
+    res.end(JSON.stringify({ ok: true, providerConfigured: String(process.env.MARKET_DATA_PROVIDER || "custom").toLowerCase() === "upstox" ? Boolean(process.env.UPSTOX_ANALYTICS_TOKEN || process.env.UPSTOX_ACCESS_TOKEN) : Boolean(process.env.MARKET_DATA_URL_TEMPLATE) }));
     return;
   }
   const url = new URL(req.url || "/", "http://localhost");
