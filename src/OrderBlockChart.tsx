@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import type { Candle, OrderBlock, StructureBreak } from './lib/order-block';
 import type { FairValueGap } from './lib/fair-value-gap';
+import type { LiquidityLevel } from './lib/liquidity';
 
-type Props = { candles: Candle[]; blocks: OrderBlock[]; gaps: FairValueGap[]; breaks: StructureBreak[] };
+type Props = { candles: Candle[]; blocks: OrderBlock[]; gaps: FairValueGap[]; breaks: StructureBreak[]; liquidity: LiquidityLevel[] };
 
-type ZonePosition = { id: string; side: 'demand' | 'supply' | 'bullish-fvg' | 'bearish-fvg'; left: number; top: number; width: number; height: number };
+type ZonePosition = { id: string; side: 'demand' | 'supply' | 'bullish-fvg' | 'bearish-fvg' | 'buy-liquidity' | 'sell-liquidity'; left: number; top: number; width: number; height: number };
 
-export default function OrderBlockChart({ candles, blocks, gaps, breaks }: Props) {
+export default function OrderBlockChart({ candles, blocks, gaps, breaks, liquidity }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -68,7 +69,17 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks }: Props
         if (width <= 0) return [];
         return [{ id: gap.id, side: gap.side === 'bullish' ? 'bullish-fvg' : 'bearish-fvg', left: x, top: y, width, height: Math.max(1, Math.abs(low-high)) } as ZonePosition];
       });
-      setZones([...blockZones, ...gapZones]);
+      const liquidityZones = liquidity.flatMap(level => {
+        const startTime = Math.floor(level.detectedAt / 1000) as UTCTimestamp;
+        const left = timeScale.timeToCoordinate(startTime);
+        const y = series.priceToCoordinate(level.price);
+        if (left === null || y === null) return [];
+        const x = Math.max(0, left);
+        const width = Math.max(0, right - x);
+        if (width <= 0) return [];
+        return [{ id: level.id, side: level.side === 'buy-side' ? 'buy-liquidity' : 'sell-liquidity', left: x, top: y - 1, width, height: 2 } as ZonePosition];
+      });
+      setZones([...blockZones, ...gapZones, ...liquidityZones]);
     };
     updateZones();
     chart.timeScale().subscribeVisibleTimeRangeChange(updateZones);
@@ -85,19 +96,19 @@ export default function OrderBlockChart({ candles, blocks, gaps, breaks }: Props
       chartRef.current = null;
       seriesRef.current = null;
     };
-  }, [candles, blocks, gaps, breaks]);
+  }, [candles, blocks, gaps, breaks, liquidity]);
 
   if (candles.length === 0) {
     return <div className="chart-empty"><div className="chart-glyph">⌁</div><b>No historical candles loaded</b><span>Open Data import and upload an OHLCV CSV to populate this chart.</span></div>;
   }
 
   return <div className="chart-visual-wrap">
-    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <span className="legend-structure"/> BOS / CHoCH <small>Zones extend from detection candle to latest candle</small></div>
+    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <span className="legend-structure"/> BOS / CHoCH <span className="legend-buy-liquidity"/> Buy-side liquidity <span className="legend-sell-liquidity"/> Sell-side liquidity <small>Zones extend from detection candle to latest candle</small></div>
     <div className="chart-host" ref={hostRef}>
       <div className="zone-overlay" aria-hidden="true">
         {zones.map(zone => <div key={zone.id} className={`zone-rectangle ${zone.side}`} style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }} />)}
       </div>
     </div>
-    <p className="chart-note">Order blocks and FVGs are algorithmic candidate zones derived from uploaded OHLC data, not confirmed institutional orders.</p>
+    <p className="chart-note">Order blocks and FVGs are algorithmic candidate zones derived from uploaded OHLC data, not confirmed institutional orders. Liquidity lines are estimated equal-high/low pools.</p>
   </div>;
 }
