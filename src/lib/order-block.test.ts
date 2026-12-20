@@ -36,6 +36,13 @@ describe("detectOrderBlocks", () => {
     expect(result.orderBlocks[0].status).toBe("invalidated");
   });
 
+  it("classifies a first bullish break as BOS and a bearish reversal as CHoCH", () => {
+    const candles = [...bullishBreak, candle(5, 16, 17, 12, 15), candle(6, 14, 15, 10, 12), candle(7, 12, 14, 11, 13), candle(8, 11, 12, 8, 9)];
+    const result = detectOrderBlocks(candles, options);
+    expect(result.structureBreaks.map(item => item.classification)).toEqual(["BOS", "CHoCH"]);
+    expect(result.structureBreaks[1].trendAfterBreak).toBe("bearish");
+  });
+
   it("rejects candles that are not in chronological order", () => {
     expect(() => detectOrderBlocks([bullishBreak[1], bullishBreak[0]], options))
       .toThrow("Candles must be sorted");
