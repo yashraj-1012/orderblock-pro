@@ -51,7 +51,6 @@ export function findMultiTimeframeConfluence(inputs: TimeframeOrderBlocks[]): Co
 
   for(const seed of candidates){
     let best:Match={low:seed.block.low,high:seed.block.high,matched:[seed],strength:seed.block.strengthScore};
-    const seedGroupIndex=groups.findIndex(group=>group.timeframe===seed.timeframe);
     const visit=(groupIndex:number,low:number,high:number,matched:Candidate[],strength:number):void=>{
       if(groupIndex>=groups.length){
         const match={low,high,matched,strength};
