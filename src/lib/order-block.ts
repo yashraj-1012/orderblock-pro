@@ -22,6 +22,8 @@ export type OrderBlock = {
   breakLevel: number;
   status: OrderBlockStatus;
   statusAtIndex: number;
+  strengthScore: number;
+  strengthLabel: "weak" | "moderate" | "strong";
 };
 
 export type StructureBreak = {
@@ -94,6 +96,41 @@ function averageBody(candles: Candle[], endExclusive: number, period: number): n
   return bodies.reduce((sum, body) => sum + body, 0) / bodies.length;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Scores only data available at the break candle. Volume is omitted when
+ * current or comparison-period volume is missing or unusable.
+ */
+function scoreDisplacement(
+  candles: Candle[],
+  detectionIndex: number,
+  body: number,
+  baseline: number,
+  period: number,
+): number {
+  const displacementRatio = baseline > 0 ? body / baseline : 1;
+  const displacement = clamp(displacementRatio / 2, 0, 1);
+  const prior = candles.slice(Math.max(0, detectionIndex - period), detectionIndex);
+  const volumesUsable = candles[detectionIndex].volume !== undefined &&
+    candles[detectionIndex].volume! > 0 &&
+    prior.length > 0 &&
+    prior.every((c) => c.volume !== undefined && c.volume > 0);
+  if (!volumesUsable) return Math.round(displacement * 100);
+  const averageVolume = prior.reduce((sum, c) => sum + c.volume!, 0) / prior.length;
+  const volumeRatio = candles[detectionIndex].volume! / averageVolume;
+  const volume = clamp(volumeRatio / 2, 0, 1);
+  return Math.round(displacement * 70 + volume * 30);
+}
+
+function strengthLabel(score: number): "weak" | "moderate" | "strong" {
+  if (score >= 70) return "strong";
+  if (score >= 40) return "moderate";
+  return "weak";
+}
+
 /**
  * Finds candidate order blocks from confirmed swing breaks and displacement.
  * A swing is only usable after its right-hand confirmation candles have closed.
@@ -147,6 +184,7 @@ export function detectOrderBlocks(
       });
       brokenHighIndex = latestHigh.index;
       if (current.close > current.open && displaced) {
+        const strengthScore = scoreDisplacement(candles, i, body, baseline, config.averageBodyPeriod);
         const start = Math.max(latestHigh.index + 1, i - config.lookback);
         for (let j = i - 1; j >= start; j -= 1) {
           const origin = candles[j];
@@ -157,6 +195,7 @@ export function detectOrderBlocks(
               originIndex: j, detectedAtIndex: i, originTime: origin.timestamp,
               detectedAt: current.timestamp, breakLevel: latestHigh.price,
               status: "fresh", statusAtIndex: i,
+              strengthScore, strengthLabel: strengthLabel(strengthScore),
             });
             break;
           }
@@ -174,6 +213,7 @@ export function detectOrderBlocks(
       });
       brokenLowIndex = latestLow.index;
       if (current.close < current.open && displaced) {
+        const strengthScore = scoreDisplacement(candles, i, body, baseline, config.averageBodyPeriod);
         const start = Math.max(latestLow.index + 1, i - config.lookback);
         for (let j = i - 1; j >= start; j -= 1) {
           const origin = candles[j];
@@ -184,6 +224,7 @@ export function detectOrderBlocks(
               originIndex: j, detectedAtIndex: i, originTime: origin.timestamp,
               detectedAt: current.timestamp, breakLevel: latestLow.price,
               status: "fresh", statusAtIndex: i,
+              strengthScore, strengthLabel: strengthLabel(strengthScore),
             });
             break;
           }
