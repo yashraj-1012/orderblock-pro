@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
-import type { Candle, OrderBlock } from './lib/order-block';
+import type { Candle, OrderBlock, StructureBreak } from './lib/order-block';
 import type { FairValueGap } from './lib/fair-value-gap';
 
-type Props = { candles: Candle[]; blocks: OrderBlock[]; gaps: FairValueGap[] };
+type Props = { candles: Candle[]; blocks: OrderBlock[]; gaps: FairValueGap[]; breaks: StructureBreak[] };
 
 type ZonePosition = { id: string; side: 'demand' | 'supply' | 'bullish-fvg' | 'bearish-fvg'; left: number; top: number; width: number; height: number };
 
-export default function OrderBlockChart({ candles, blocks, gaps }: Props) {
+export default function OrderBlockChart({ candles, blocks, gaps, breaks }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
@@ -30,7 +30,7 @@ export default function OrderBlockChart({ candles, blocks, gaps }: Props) {
       borderUpColor: '#54c99c', borderDownColor: '#e87983',
       wickUpColor: '#54c99c', wickDownColor: '#e87983',
     });
-    series.setData(candles.map(candle => ({
+    series.setMarkers(breaks.map(item => ({ time: Math.floor(item.detectedAt / 1000) as UTCTimestamp, position: item.side === 'bullish' ? 'belowBar' : 'aboveBar', color: item.classification === 'CHoCH' ? '#e8b45b' : (item.side === 'bullish' ? '#54c99c' : '#e87983'), shape: item.side === 'bullish' ? 'arrowUp' : 'arrowDown', text: item.classification })));\n    series.setData(candles.map(candle => ({
       time: Math.floor(candle.timestamp / 1000) as UTCTimestamp,
       open: candle.open, high: candle.high, low: candle.low, close: candle.close,
     })));
@@ -85,14 +85,14 @@ export default function OrderBlockChart({ candles, blocks, gaps }: Props) {
       chartRef.current = null;
       seriesRef.current = null;
     };
-  }, [candles, blocks, gaps]);
+  }, [candles, blocks, gaps, breaks]);
 
   if (candles.length === 0) {
     return <div className="chart-empty"><div className="chart-glyph">⌁</div><b>No historical candles loaded</b><span>Open Data import and upload an OHLCV CSV to populate this chart.</span></div>;
   }
 
   return <div className="chart-visual-wrap">
-    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <small>Zones extend from detection candle to latest candle</small></div>
+    <div className="chart-legend"><span className="legend-demand"/> Demand zone <span className="legend-supply"/> Supply zone <span className="legend-bull-fvg"/> Bullish FVG <span className="legend-bear-fvg"/> Bearish FVG <span className="legend-structure"/> BOS / CHoCH <small>Zones extend from detection candle to latest candle</small></div>
     <div className="chart-host" ref={hostRef}>
       <div className="zone-overlay" aria-hidden="true">
         {zones.map(zone => <div key={zone.id} className={`zone-rectangle ${zone.side}`} style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }} />)}
